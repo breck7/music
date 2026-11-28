@@ -355,5 +355,12 @@
     "file": "2Pac - Changes ft. Talent.m4a",
     "artist": "2Pac",
     "duration": "268"
+  },
+  {
+    "id": "my-house",
+    "title": "My House",
+    "file": "Flo Rida - My House.m4a",
+    "artist": "Flo Rida",
+    "duration": "190"
   }
 ]
