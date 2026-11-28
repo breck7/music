@@ -348,5 +348,12 @@ const catalog = [
     "file": "Queen – Bohemian Rhapsody.m4a",
     "artist": "Queen",
     "duration": "357"
+  },
+  {
+    "id": "changes",
+    "title": "Changes ft. Talent",
+    "file": "2Pac - Changes ft. Talent.m4a",
+    "artist": "2Pac",
+    "duration": "268"
   }
 ]
