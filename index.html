@@ -42,9 +42,8 @@
  <g stroke="#96998e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-41.2 5.2) scale(1.2)"><path d="M188 375h3c7 0 11 14 18 14h3m-5-4 5 4-5 4M188 389h3c3 0 6-3 8-7m3-4c2-2 4-3 7-3h3m-5-4 5 4-5 4"/></g>
  <g fill="#989b91"><path d="M103 460h3v14h-3zm4 7 10-7v14zm11 0 10-7v14z"/><path d="m273 460 10 7-10 7zm11 0 10 7-10 7zm11 0h3v14h-3z"/><path d="m187 549 12 7-12 7zm16 0h3v14h-3zm7 0h3v14h-3z"/></g>
 </svg>
-<div id="particle2" class="screen"><div id="particle1" class="statusbar"><span id="particle1" >Music</span>
-<span id="repeat-flag" ><p id="particle1" class="scrollParagraph">aria-live polite</p></span>
-<span id="particle3" aria-label="Battery full" >▰</span></div>
+<div id="particle2" class="screen"><div id="statusbar" class="statusbar"><input id="song-search" type="search" placeholder="Search" aria-label="Filter songs" autocomplete="off"  />
+<span id="repeat-flag" ></span></div>
 <div id="songs" aria-label="Songs" class="songs"></div>
 <div id="particle3" class="now"><span id="now-title" >Ready when you are</span>
 <span id="now-detail" >Select a song to play</span>
@@ -83,12 +82,14 @@ h1 { font-family:Georgia,'Times New Roman',serif; font-size:clamp(38px,5vw,76px)
 .shell { display:block; width:100%; height:100%; filter:drop-shadow(10px 30px 28px #171b1955); position:relative; z-index:1; }
 .screen { position:absolute; left:12.5%; top:9.23%; width:75%; height:38.6%; background:var(--lcd); color:var(--ink); border-radius:4px; box-shadow:inset 1px 3px 8px #26312465; padding:7px 7px 5px; font-family:'Courier New',monospace; display:flex; flex-direction:column; overflow:hidden; z-index:2; }
 .screen::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:.10; background:repeating-linear-gradient(0deg,transparent,transparent 2px,#475840 3px); }
-.statusbar { display:flex; justify-content:space-between; align-items:center; font-weight:bold; font-size:14px; border-bottom:2px solid var(--ink); padding:0 4px 4px; }
-.statusbar span:last-child { border:1px solid var(--ink); line-height:10px; padding:0 2px; font-size:13px; margin-right:3px; position:relative; }
-.statusbar span:last-child::after { content:''; position:absolute; right:-4px; top:2px; width:2px; height:6px; background:var(--ink); }
+.statusbar { display:flex; align-items:center; font-weight:bold; font-size:14px; border-bottom:2px solid var(--ink); padding:0 4px 4px; gap:6px; }
+#song-search { flex:1; min-width:0; margin:0; padding:0; border:0; border-radius:0; background:transparent; color:var(--ink); font:inherit; font-size:13px; font-weight:bold; appearance:none; -webkit-appearance:none; }
+#song-search::placeholder { color:var(--ink); opacity:.4; }
+#repeat-flag { flex-shrink:0; }
 .songs { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#526148 #abbc94; padding:3px 0; }
 button { font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .song { width:100%; display:block; text-align:left; border:0; color:inherit; background:transparent; padding:5px 7px; position:relative; line-height:1.1; text-decoration:none; cursor:pointer; }
+[hidden] { display:none !important; }
 .song-title { display:block; font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:8px; }
 .song-artist { display:block; font-size:9px; padding-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .song:hover,.song.selected { background:var(--ink); color:var(--lcd); }
@@ -110,7 +111,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
 .next { right:23%; top:66%; width:16%; height:12%; }
 .toggle { left:40%; top:80%; width:20%; height:8%; }
 .shuffle { left:37%; top:63.7%; width:26%; height:16%; }
-.ipod > .vol-up, .ipod > .vol-down { right:-1.7%; width:3.5%; height:2.7%; border-radius:0 3px 3px 0; background:linear-gradient(90deg,#fffefa,#f4f4ed 55%,#dfdfd8); box-shadow:1px 0 1px #0001, inset 1px 0 0 #fff; z-index:0; }
+.ipod > .vol-up, .ipod > .vol-down { right:-1%; width:1.5%; height:2.7%; border-radius:0 3px 3px 0; background:linear-gradient(90deg,#fffefa,#f4f4ed 55%,#dfdfd8); box-shadow:1px 0 1px #0001, inset 1px 0 0 #fff; z-index:0; }
 .ipod > .vol-up { top:9.23%; }
 .ipod > .vol-down { top:13.13%; }
 .ipod > .vol-up:active, .ipod > .vol-down:active { background:linear-gradient(90deg,#f4f4ed,#dfdfd8); box-shadow:inset 0 0 2px #0001; }
@@ -134,7 +135,9 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     data-title="${song.title}"
     data-song="${song.id}"
     data-year="${song.year || ""}"
-    data-duration="${song.duration}">
+    data-duration="${song.duration}"
+    data-bpm="${song.bpm || ""}"
+    data-tags="${song.tags || ""}">
     <span class="song-title">${song.title}</span>
     <span class="song-artist">${song.artist}</span>
   </a>
@@ -184,9 +187,8 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   };
   const groupOf = index => songs[index]?.dataset.group || '';
   const groupIndices = index => {
-   if (index < 0 || !songs.length) return songs.map((_, i) => i);
-   const group = groupOf(index);
-   return group ? songs.map((_, i) => i).filter(i => groupOf(i) === group) : songs.map((_, i) => i);
+   const group = index >= 0 ? groupOf(index) : '';
+   return visibleIndices().filter(i => !group || groupOf(i) === group);
   };
   function headerRow(title) {
    const el = document.createElement('div');
@@ -213,11 +215,98 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     link.onclick = e => { e.preventDefault(); if (e.shiftKey) addToPlaylist(link); else play(i); };
    });
   }
+  const numericSort = new Set(['bpm', 'year', 'duration', 'catalog']);
+  const textSort = new Set(['title', 'artist', 'tags', 'id']);
+  function parseQuery(raw) {
+   let sortKey = '', desc = false;
+   const filters = [];
+   for (const token of String(raw || '').split(/\s+/).filter(Boolean)) {
+    const m = /^sort:(-?)(.*)$/i.exec(token);
+    if (m) {
+     const key = (m[2] || '').toLowerCase();
+     if (numericSort.has(key) || textSort.has(key)) { sortKey = key; desc = m[1] === '-'; }
+     continue;
+    }
+    filters.push(token.toLowerCase());
+   }
+   return { filters, sortKey, desc };
+  }
+  const songField = (el, key) => key === 'id' ? (el.dataset.song || '') : (el.dataset[key] || '');
+  const missingField = (el, key) => {
+   const v = songField(el, key);
+   return v === '' || (numericSort.has(key) && !Number.isFinite(Number(v)));
+  };
+  function sortSongs(run, key, desc) {
+   const order = new Map(run.map((el, i) => [el, i]));
+   return [...run].sort((a, b) => {
+    const aMiss = missingField(a, key), bMiss = missingField(b, key);
+    if (aMiss || bMiss) return aMiss && bMiss ? order.get(a) - order.get(b) : (aMiss ? 1 : -1);
+    const va = songField(a, key), vb = songField(b, key);
+    const c = numericSort.has(key) ? Number(va) - Number(vb) : va.toLowerCase().localeCompare(vb.toLowerCase());
+    return (c ? (desc ? -c : c) : 0) || order.get(a) - order.get(b);
+   });
+  }
+  const matchesQuery = (el, filters) => {
+   if (!filters.length) return true;
+   const hay = `${el.dataset.artist || ''} ${el.dataset.title || ''} ${el.dataset.tags || ''}`.toLowerCase();
+   return filters.every(word => hay.includes(word));
+  };
+  function applySearch() {
+   const { filters, sortKey, desc } = parseQuery($('song-search').value);
+   const kids = [...list.children];
+   let i = 0;
+   while (i < kids.length) {
+    if (!kids[i].classList.contains('song')) { i++; continue; }
+    let j = i;
+    while (j < kids.length && kids[j].classList.contains('song')) j++;
+    const run = kids.slice(i, j);
+    const orig = [...run].sort((a, b) => {
+     if (a.dataset.slot != null && b.dataset.slot != null) return Number(a.dataset.slot) - Number(b.dataset.slot);
+     return Number(a.dataset.catalog) - Number(b.dataset.catalog);
+    });
+    (sortKey ? sortSongs(orig, sortKey, desc) : orig).forEach(el => list.insertBefore(el, kids[j] || null));
+    i = j;
+   }
+   for (const node of [...list.children]) {
+    if (node.classList.contains('song')) node.hidden = !matchesQuery(node, filters);
+    else if (node.classList.contains('playlist-gap')) node.hidden = !!filters.length;
+   }
+   for (const node of [...list.children]) {
+    if (!node.classList.contains('playlist-title')) continue;
+    let j = [...list.children].indexOf(node) + 1, section = [];
+    const all = [...list.children];
+    while (j < all.length && !all[j].classList.contains('playlist-title')) {
+     if (all[j].classList.contains('song')) section.push(all[j]);
+     j++;
+    }
+    node.hidden = !!filters.length && !section.some(el => !el.hidden);
+   }
+   const vis = visibleIndices();
+   if (!vis.length) songs.forEach(el => el.classList.remove('selected'));
+   else if (!vis.includes(selected)) highlight(vis.find(i => i >= selected) ?? vis[0], true);
+  }
+  function visibleIndices() {
+   return [...list.querySelectorAll('.song')].filter(el => !el.hidden).map(el => songs.indexOf(el)).filter(i => i >= 0);
+  }
+  function stepHighlight(dir) {
+   const vis = visibleIndices();
+   if (!vis.length) return;
+   const pos = vis.indexOf(selected);
+   const next = pos < 0 ? vis[0] : vis[(pos + dir + vis.length) % vis.length];
+   highlight(next);
+   songs[next].focus({preventScroll:true});
+  }
+  function clearSearch() {
+   $('song-search').value = '';
+   applySearch();
+   $('song-search').blur();
+  }
   function renderList() {
    if (!playlists.length) {
     list.replaceChildren(...catalogSongs);
     songs = catalogSongs;
     bindSongs();
+    applySearch();
     return;
    }
    const nodes = [], playable = [];
@@ -240,6 +329,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    list.replaceChildren(...nodes);
    songs = playable;
    bindSongs();
+   applySearch();
   }
   function rowMark(el) {
    return el ? { group: el.dataset.group || 'all', catalog: el.dataset.catalog, slot: el.dataset.slot, file: el.dataset.file } : null;
@@ -326,6 +416,9 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   }
   const time = n => `${Math.floor((n || 0) / 60)}:${String(Math.floor((n || 0) % 60)).padStart(2, '0')}`;
   $('now-title').setAttribute('aria-live', 'polite');
+  $('repeat-flag').setAttribute('aria-live', 'polite');
+  $('song-search').setAttribute('autocapitalize', 'off');
+  $('song-search').spellcheck = false;
   function highlight(index, scroll = true) {
     selected = Math.max(0, Math.min(songs.length - 1, index));
     songs.forEach((button, i) => { button.classList.toggle('selected', i === selected); button.setAttribute('aria-current', i === current ? 'true' : 'false'); });
@@ -438,7 +531,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   document.querySelector('.ipod').addEventListener('wheel', e => {
     if(list.contains(e.target)) return;
     e.preventDefault(); wheelDelta += e.deltaY;
-    if(Math.abs(wheelDelta) > 28) { highlight(selected + Math.sign(wheelDelta)); wheelDelta = 0; }
+    if(Math.abs(wheelDelta) > 28) { stepHighlight(Math.sign(wheelDelta)); wheelDelta = 0; }
   }, {passive:false});
   let angle = null, rotation = 0;
   const pointerAngle = e => { const r=wheel.getBoundingClientRect(); return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2); };
@@ -448,12 +541,23 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     const next=pointerAngle(e); let delta=next-angle;
     if(delta > Math.PI) delta-=2*Math.PI; if(delta < -Math.PI) delta+=2*Math.PI;
     rotation+=delta; angle=next;
-    if(Math.abs(rotation) > .35) { highlight(selected + Math.sign(rotation)); rotation=0; }
+    if(Math.abs(rotation) > .35) { stepHighlight(Math.sign(rotation)); rotation=0; }
   });
   ['pointerup','pointercancel','lostpointercapture'].forEach(event => wheel.addEventListener(event, () => angle=null));
+  $('song-search').addEventListener('input', applySearch);
   document.querySelector('.player').addEventListener('keydown', e => {
     if(e.target === $('seek')) return;
-    if(e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); highlight(selected + (e.key === 'ArrowDown' ? 1 : -1)); songs[selected].focus({preventScroll:true}); }
+    if(e.target === $('song-search')) {
+     if(e.key === 'Escape') { e.preventDefault(); clearSearch(); }
+     else if(e.key === 'Enter') {
+      e.preventDefault();
+      const vis = visibleIndices();
+      const i = vis.includes(selected) ? selected : vis[0];
+      if(i >= 0) play(i);
+     }
+     return;
+    }
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stepHighlight(e.key === 'ArrowDown' ? 1 : -1); }
     if(e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(current < 0 ? selected : current); }
   });
   highlight(0, false);
