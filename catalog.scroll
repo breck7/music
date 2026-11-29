@@ -52,6 +52,7 @@ artist Revenue Hefner
 title Pushin On’ Foot
 year 2022
 duration 174
+tags hiphop
 
 id less-is-more
 file Justin Labbe - Less is More - 2023.mp3
@@ -59,6 +60,7 @@ artist Justin Labbe
 title Less is More
 year 2023
 duration 182
+tags guitar
 
 id beaver-pleaser
 file Mint Tingle - Beaver Pleaser - 2012.m4a
@@ -185,7 +187,7 @@ title Heart of Gold (Live at BBC)
 year 1971
 duration 212
 recorded Live at BBC 1971
-tags canadian folk live
+tags canadian folk live harmonica guitar
 
 id somewhere-over-the-rainbow
 file Israel Kamakawiwoʻole - Somewhere Over the Rainbow What a Wonderful World - 1993.m4a
