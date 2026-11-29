@@ -26,7 +26,7 @@ permalink index.html
 buildHtml
 metaTags
 // Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. A segment with no dot (playlists=live sort:bpm, or mixed with playlists=british;foobar.2.32.3) is a Search query: matching catalog songs, in that filter/sort order, become the playlist, titled with the query. Shift-clicking onto a query playlist turns it into an explicit song list. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
-// Page source; background: bg.jpg. Drop images or audio onto the page to keep a local slideshow and catalog in IndexedDB. Build with: scroll build
+// Page source; background: bg.jpg. Drop photos, videos, or audio onto the page to keep a local slideshow and catalog in IndexedDB. Build with: scroll build
 // Photo: Duke University East Campus Union, June 2006. Bluedog423. Released into the public domain.
 // https://commons.wikimedia.org/wiki/File:UnionEast2.jpg
 // Fire on the Mountain: artist from https://citizen-dj.labs.loc.gov/items/loc-musicbox/2012041902/ ; year from recording creation tag.
@@ -179,8 +179,9 @@ css
  .artist-link a:hover { text-decoration:underline; text-underline-offset:4px; }
  body { margin:0; min-height:100svh; font-family:Arial,Helvetica,sans-serif; color:#f8f5eb; background:#afa28c; }
  .backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:center 42% / cover no-repeat url('bg.jpg'); }
- .backdrop-layer { position:absolute; inset:-8%; background:center 42% / cover no-repeat url('bg.jpg'); opacity:0; transition:opacity 1.2s ease; animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
+ .backdrop-layer { position:absolute; inset:-8%; overflow:hidden; background:center 42% / cover no-repeat url('bg.jpg'); opacity:0; transition:opacity 1.2s ease; animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
  .backdrop-layer.on { opacity:1; }
+ .backdrop-layer video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 42%; pointer-events:none; }
  body.playing .backdrop-layer { animation-play-state:running; }
  .drop-overlay { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:28px; background:rgba(22,26,21,.58); color:#f8f5eb; font-family:Georgia,'Times New Roman',serif; font-size:clamp(18px,2.5vw,30px); letter-spacing:.2px; text-align:center; text-shadow:0 2px 16px #0008; opacity:0; pointer-events:none; transition:opacity .2s ease; }
  .drop-overlay.on { opacity:1; }
@@ -245,7 +246,7 @@ css
  .footer { padding-top:16px; padding-bottom:22px; font-size:9px; letter-spacing:1px; }
  .photo-credit { font-size:8px; opacity:.75; }
  @media(min-width:1500px) { .player { width:400px; } }
- @media(max-width:700px) { .backdrop-layer { background-position:45% 40%; } .masthead { padding:24px; } .edition { display:none; } .stage { min-height:auto; display:flex; flex-direction:column; gap:22px; padding:20px 24px 28px; } .introduction { align-self:center; padding:0; text-align:center; } h1 { font-size:40px; margin:10px 0; letter-spacing:-1.5px; } .introduction p { display:none; } .eyebrow { font-size:8px; } .player { width:min(340px,100%); } .footer { padding:18px 24px; justify-content:center; text-align:center; } .photo-credit { display:none; } }
+ @media(max-width:700px) { .backdrop-layer { background-position:45% 40%; } .backdrop-layer video { object-position:45% 40%; } .masthead { padding:24px; } .edition { display:none; } .stage { min-height:auto; display:flex; flex-direction:column; gap:22px; padding:20px 24px 28px; } .introduction { align-self:center; padding:0; text-align:center; } h1 { font-size:40px; margin:10px 0; letter-spacing:-1.5px; } .introduction p { display:none; } .eyebrow { font-size:8px; } .player { width:min(340px,100%); } .footer { padding:18px 24px; justify-content:center; text-align:center; } .photo-credit { display:none; } }
  @media(prefers-reduced-motion:no-preference) { .player { animation:drop-in .9s cubic-bezier(.22,1,.36,1) both; } @keyframes drop-in { from { transform:translateY(calc(-100vh - 100%)); } to { transform:translateY(0); } } }
  @media(prefers-reduced-motion:reduce) { .backdrop-layer { animation:none; transition:none; } .artist-link,.drop-overlay { transition:none; } }
 
@@ -618,6 +619,7 @@ script
    function render() {
      document.body.classList.toggle('playing', current >= 0 && !audio.paused);
      armSlideshow();
+     syncVideos();
      syncArtist();
      if (current < 0) return;
      const s = songs[current].dataset;
@@ -755,28 +757,93 @@ script
      if(e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(current < 0 ? selected : current); }
    });
    const defaultBg = 'bg.jpg';
-   let slides = [], slideI = 0, slideTimer, bgFront = 'a', bgUrl = defaultBg, bgTimer;
+   let slides = [], slideI = 0, slideTimer, bgFront = 'a', bgUrl = defaultBg, bgTimer, bgGen = 0;
+   const isVideoName = s => /\.(mp4|webm|mov|m4v|ogv)$/i.test(s || '');
+   const slideKind = rec => rec.kind || ((rec.type || rec.blob?.type || '').startsWith('video/') || isVideoName(rec.name) ? 'video' : 'image');
    function flash(msg) {
     $('now-detail').textContent = msg;
     clearTimeout(addedTimer);
     addedTimer = setTimeout(() => { if (current < 0) $('now-detail').textContent = 'Select a song to play'; else render(); }, 1600);
    }
-   function showSlide(url, instant) {
+   function preloadSlide(slide, url) {
+    return new Promise(res => {
+     const done = el => { if (el) el.onloadeddata = el.onerror = el.onload = null; res(); };
+     if (slide && slide.kind === 'video') {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.preload = 'auto';
+      const end = () => { done(v); v.removeAttribute('src'); v.load(); };
+      setTimeout(end, 4000);
+      v.onloadeddata = v.onerror = end;
+      v.src = url;
+     } else {
+      const img = new Image();
+      img.onload = img.onerror = () => done(img);
+      img.src = url;
+     }
+    });
+   }
+   function paintLayer(el, slide, url) {
+    const old = el.querySelector('video');
+    if (slide && slide.kind === 'video') {
+     el.style.backgroundImage = 'none';
+     const v = old || document.createElement('video');
+     v.muted = true;
+     v.defaultMuted = true;
+     v.loop = true;
+     v.playsInline = true;
+     v.setAttribute('muted', '');
+     v.setAttribute('playsinline', '');
+     if (v.dataset.url !== url) { v.dataset.url = url; v.src = url; }
+     if (!old) el.appendChild(v);
+    } else {
+     if (old) { old.pause(); old.removeAttribute('src'); old.removeAttribute('data-url'); old.load(); old.remove(); }
+     el.style.backgroundImage = 'url("' + url + '")';
+    }
+   }
+   function syncVideos() {
+    const play = document.body.classList.contains('playing');
+    document.querySelectorAll('.backdrop-layer video').forEach(v => {
+     v.muted = true;
+     if (play) v.play().catch(() => {});
+     else v.pause();
+    });
+   }
+   async function showSlide(url, instant) {
     url = url || defaultBg;
+    const slide = url === defaultBg ? null : slides[slideI];
     if (url === bgUrl && $('bg-' + bgFront).classList.contains('on')) return;
+    const gen = ++bgGen;
+    await preloadSlide(slide, url);
+    if (gen !== bgGen) return;
     const next = bgFront === 'a' ? 'b' : 'a';
     const incoming = $('bg-' + next), outgoing = $('bg-' + bgFront);
-    incoming.style.backgroundImage = 'url("' + url + '")';
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    incoming.style.transition = 'none';
+    incoming.classList.remove('on');
+    paintLayer(incoming, slide, url);
     incoming.style.zIndex = 1;
     outgoing.style.zIndex = 0;
-    incoming.classList.add('on');
-    const done = () => { if (bgFront === next) outgoing.classList.remove('on'); };
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    clearTimeout(bgTimer);
-    if (instant || reduce) done();
-    else bgTimer = setTimeout(done, 1200);
-    bgFront = next;
-    bgUrl = url;
+    incoming.offsetWidth;
+    incoming.style.transition = '';
+    const finish = () => {
+     if (bgFront !== next) return;
+     outgoing.classList.remove('on');
+     const ov = outgoing.querySelector('video');
+     if (ov) ov.pause();
+    };
+    const go = () => {
+     if (gen !== bgGen) return;
+     incoming.classList.add('on');
+     clearTimeout(bgTimer);
+     if (instant || reduce) finish();
+     else bgTimer = setTimeout(finish, 1200);
+     bgFront = next;
+     bgUrl = url;
+     syncVideos();
+    };
+    if (instant || reduce) go();
+    else requestAnimationFrame(() => requestAnimationFrame(go));
    }
    function armSlideshow() {
     clearTimeout(slideTimer);
@@ -807,7 +874,7 @@ script
      if (slideI >= slides.length) slideI = 0;
      showSlide(slides[slideI].url);
      armSlideshow();
-     flash('Removed photo');
+     flash(gone.kind === 'video' ? 'Removed video' : 'Removed photo');
     }
     setTimeout(() => URL.revokeObjectURL(gone.url), 1400);
    }
@@ -936,9 +1003,10 @@ script
    }
    async function addImages(files) {
     for (const f of files) {
+     const kind = isVideo(f) ? 'video' : 'image';
      let id;
-     try { id = await idbPut('images', { blob: f, name: f.name }); } catch (err) {}
-     slides.push({ id, url: URL.createObjectURL(f) });
+     try { id = await idbPut('images', { blob: f, name: f.name, kind, type: f.type }); } catch (err) {}
+     slides.push({ id, url: URL.createObjectURL(f), kind });
     }
     slideI = slides.length - 1;
     showSlide(slides[slideI].url);
@@ -957,10 +1025,11 @@ script
     refreshCatalog();
    }
    const isImage = f => (f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name);
+   const isVideo = f => (f.type || '').startsWith('video/') || isVideoName(f.name);
    const isAudio = f => (f.type || '').startsWith('audio/') || /\.(mp3|m4a|ogg|opus|wav|flac|aac)$/i.test(f.name);
    let dragDepth = 0;
    const dropOverlay = $('drop-overlay');
-   dropOverlay.textContent = 'Drop images to add to slideshow, or audio to add to catalog';
+   dropOverlay.textContent = 'Drop photos or videos to add to slideshow, or audio to add to catalog';
    dropOverlay.setAttribute('aria-hidden', 'true');
    const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
    document.addEventListener('dragenter', e => {
@@ -982,11 +1051,13 @@ script
     dragDepth = 0;
     dropOverlay.classList.remove('on');
     const files = [...(e.dataTransfer?.files || [])];
-    const images = files.filter(isImage), audios = files.filter(isAudio);
-    if (images.length) await addImages(images);
+    const media = files.filter(f => isImage(f) || isVideo(f)), audios = files.filter(isAudio);
+    if (media.length) await addImages(media);
     if (audios.length) await addAudios(audios);
+    const photos = media.filter(isImage).length, videos = media.filter(isVideo).length;
     const bits = [];
-    if (images.length) bits.push(images.length === 1 ? '1 photo' : images.length + ' photos');
+    if (photos) bits.push(photos === 1 ? '1 photo' : photos + ' photos');
+    if (videos) bits.push(videos === 1 ? '1 video' : videos + ' videos');
     if (audios.length === 1) bits.push(catalogSongs[catalogSongs.length - 1].dataset.title);
     else if (audios.length) bits.push(audios.length + ' songs');
     if (bits.length) flash('Added ' + bits.join(' and '));
@@ -995,7 +1066,7 @@ script
    function hydrate() {
     if (!hydrated) hydrated = (async () => {
      const [imgs, tracks] = await ready;
-     slides = (imgs || []).map(rec => ({ id: rec.id, url: URL.createObjectURL(rec.blob) }));
+     slides = (imgs || []).map(rec => ({ id: rec.id, url: URL.createObjectURL(rec.blob), kind: slideKind(rec) }));
      if (slides.length) { slideI = 0; showSlide(slides[0].url, true); }
      for (const t of tracks || []) addLocalSong(t);
     })();
