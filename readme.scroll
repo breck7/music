@@ -25,7 +25,7 @@ description A pocketful of music. Scroll, shuffle, and listen.
 permalink index.html
 buildHtml
 metaTags
-// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or playlist position if playlist is set). playlist=2.black-betty.42.2 is a dot-separated mix of catalog numbers and permalinks; repeats are kept; invalid entries are skipped. Optional volume=0.7 (0–1); omitted at 1. The address tracks playback for sharing.
+// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
 // Page source; background: bg.jpg. Build with: scroll build
 // Photo: Duke University East Campus Union, June 2006. Bluedog423. Released into the public domain.
 // https://commons.wikimedia.org/wiki/File:UnionEast2.jpg
@@ -185,6 +185,8 @@ css
  .song.selected::after { content:'›'; position:absolute; right:5px; top:4px; font-size:20px; }
  button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
  .song:focus-visible { outline-offset:-2px; }
+ .playlist-title { padding:8px 7px 3px; font-size:10px; font-weight:700; letter-spacing:.6px; opacity:.62; pointer-events:none; }
+ .playlist-gap { height:16px; pointer-events:none; }
  .now { border-top:1px solid #526148; padding:5px 3px 0; flex-shrink:0; }
  #now-title { display:block; font-size:10px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
  #now-detail { display:block; font-size:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:3px 0; }
@@ -236,16 +238,35 @@ script
    const list = $('songs');
    const catalogSongs = [...list.querySelectorAll('.song')];
    catalogSongs.forEach((el, i) => { el.dataset.catalog = String(i + 1); });
-   let songs = catalogSongs, playlistKey = null;
+   let songs = catalogSongs, playlists = [], activePlaylistIndex = null, listReady = false;
    const audio = new Audio();
    audio.preload = 'metadata';
-   let selected = 0, current = -1, request = 0, pendingSeek = null, autoplayBlocked = false;
+   let selected = 0, current = -1, request = 0, pendingSeek = null, autoplayBlocked = false, addedTimer;
    const catalogEntry = token => {
     if (/^[1-9]\d*$/.test(token)) {
      const n = Number(token);
      return n <= catalogSongs.length ? catalogSongs[n - 1] : null;
     }
     return catalogSongs.find(song => song.dataset.song === token) || null;
+   };
+   const catalogNumber = token => {
+    const el = catalogEntry(token);
+    return el ? Number(el.dataset.catalog) : 0;
+   };
+   const playlistTitle = token => (token || '').trim() || 'untitled';
+   const serializePlaylists = lists => lists.map(pl => [pl.title.replace(/[.;]/g, ' ').trim() || 'untitled', ...pl.ids].join('.')).join(';');
+   const parsePlaylists = (raw, legacy) => {
+    if (!raw) return [];
+    const lists = [];
+    for (const segment of raw.split(';')) {
+     if (!segment) continue;
+     const tokens = segment.split('.');
+     const titled = !legacy || !catalogNumber(tokens[0] || '');
+     const title = playlistTitle(titled ? tokens[0] : '');
+     const ids = (titled ? tokens.slice(1) : tokens).map(catalogNumber).filter(Boolean);
+     if (ids.length) lists.push({ title, ids });
+    }
+    return lists;
    };
    const playIndex = token => {
     if (token == null || token === '') return -1;
@@ -255,29 +276,119 @@ script
     }
     return songs.findIndex(song => song.dataset.song === token);
    };
-   function bindSongs() {
-    songs.forEach((link, i) => { link.onclick = e => { e.preventDefault(); play(i); }; });
+   const groupOf = index => songs[index]?.dataset.group || '';
+   const groupIndices = index => {
+    if (index < 0 || !songs.length) return songs.map((_, i) => i);
+    const group = groupOf(index);
+    return group ? songs.map((_, i) => i).filter(i => groupOf(i) === group) : songs.map((_, i) => i);
+   };
+   function headerRow(title) {
+    const el = document.createElement('div');
+    el.className = 'playlist-title';
+    el.textContent = title;
+    el.setAttribute('role', 'heading');
+    el.setAttribute('aria-level', '2');
+    return el;
    }
-   function applyPlaylist(raw) {
-    const key = raw || '';
-    if (key === playlistKey) return;
-    playlistKey = key;
-    const items = key ? key.split('.').map(catalogEntry).filter(Boolean) : catalogSongs;
-    list.replaceChildren(...(key ? items.map(el => el.cloneNode(true)) : catalogSongs));
-    songs = [...list.querySelectorAll('.song')];
+   function gapRow() {
+    const el = document.createElement('div');
+    el.className = 'playlist-gap';
+    el.setAttribute('aria-hidden', 'true');
+    return el;
+   }
+   function songRow(num, group, slot) {
+    const el = catalogSongs[num - 1].cloneNode(true);
+    el.dataset.group = group;
+    if (slot != null) el.dataset.slot = String(slot);
+    return el;
+   }
+   function bindSongs() {
+    songs.forEach((link, i) => {
+     link.onclick = e => { e.preventDefault(); if (e.shiftKey) addToPlaylist(link); else play(i); };
+    });
+   }
+   function renderList() {
+    if (!playlists.length) {
+     list.replaceChildren(...catalogSongs);
+     songs = catalogSongs;
+     bindSongs();
+     return;
+    }
+    const nodes = [], playable = [];
+    playlists.forEach((pl, pi) => {
+     nodes.push(headerRow(pl.title));
+     pl.ids.forEach((num, slot) => {
+      const el = songRow(num, 'p' + pi, slot);
+      nodes.push(el);
+      playable.push(el);
+     });
+     nodes.push(gapRow());
+    });
+    nodes.push(gapRow(), headerRow('All Songs'));
+    catalogSongs.forEach(src => {
+     const el = src.cloneNode(true);
+     el.dataset.group = 'all';
+     nodes.push(el);
+     playable.push(el);
+    });
+    list.replaceChildren(...nodes);
+    songs = playable;
+    bindSongs();
+   }
+   function rowMark(el) {
+    return el ? { group: el.dataset.group || 'all', catalog: el.dataset.catalog, slot: el.dataset.slot, file: el.dataset.file } : null;
+   }
+   function rowMatch(el, mark) {
+    if (!el || !mark) return false;
+    if ((el.dataset.group || 'all') !== mark.group) return false;
+    return mark.group.startsWith('p') ? el.dataset.slot === mark.slot : el.dataset.catalog === mark.catalog;
+   }
+   function findRow(mark) {
+    return mark ? songs.findIndex(el => rowMatch(el, mark)) : -1;
+   }
+   function applyPlaylists(raw, legacy) {
+    const next = parsePlaylists(raw, legacy);
+    const key = serializePlaylists(next);
+    if (listReady && key === serializePlaylists(playlists)) return;
+    listReady = true;
+    playlists = next;
+    activePlaylistIndex = null;
     current = -1;
     selected = 0;
-    bindSongs();
+    renderList();
     if (songs.length) highlight(0, false);
+   }
+   function addToPlaylist(link) {
+    const num = Number(link.dataset.catalog);
+    if (!num) return;
+    const playing = current >= 0 ? rowMark(songs[current]) : null;
+    const cursor = rowMark(songs[selected]);
+    if (activePlaylistIndex == null || !playlists[activePlaylistIndex]) {
+     playlists.push({ title: 'untitled', ids: [num] });
+     activePlaylistIndex = playlists.length - 1;
+    } else playlists[activePlaylistIndex].ids.push(num);
+    renderList();
+    if (playing) {
+     current = findRow(playing);
+     if (current < 0) current = songs.findIndex(el => el.dataset.file === playing.file);
+    }
+    const added = songs.findIndex(el => el.dataset.group === 'p' + activePlaylistIndex && Number(el.dataset.slot) === playlists[activePlaylistIndex].ids.length - 1);
+    const cursorIndex = findRow(cursor);
+    highlight(cursorIndex >= 0 ? cursorIndex : Math.max(0, added, current), false);
+    if (added >= 0) songs[added].scrollIntoView({block:'nearest', behavior:'instant'});
+    updateLink();
+    $('now-detail').textContent = `Added to ${playlists[activePlaylistIndex].title}`;
+    clearTimeout(addedTimer);
+    addedTimer = setTimeout(() => { if (current < 0) $('now-detail').textContent = 'Select a song to play'; else render(); }, 1600);
    }
    function updateLink() {
      if (pendingSeek !== null) return;
      const params = new URLSearchParams();
      if (current >= 0) {
-      params.set('song', playlistKey ? String(current + 1) : songs[current].dataset.song);
+      params.set('song', playlists.length ? String(current + 1) : songs[current].dataset.song);
       params.set('t', String(Math.floor(audio.currentTime || 0)));
      }
-     if (playlistKey) params.set('playlist', playlistKey);
+     if (playlists.length) params.set('playlists', serializePlaylists(playlists));
      const volume = Math.round(audio.volume * 10) / 10;
      if (volume !== 1) params.set('volume', String(volume));
      const hash = params.toString() ? '#'+params : '';
@@ -299,7 +410,8 @@ script
      const params = location.hash.length > 1 ? hash : new URLSearchParams(location.search);
      const volume = Number(params.get('volume'));
      if (params.has('volume') && Number.isFinite(volume)) audio.volume = Math.min(1, Math.max(0, Math.round(volume * 10) / 10));
-     applyPlaylist(params.get('playlist') || '');
+     const legacy = !params.has('playlists') && params.has('playlist');
+     applyPlaylists(params.get('playlists') ?? params.get('playlist') ?? '', legacy);
      const index = playIndex(params.get('song'));
      if (index < 0) return;
      const raw = params.get('t') || '0';
@@ -332,6 +444,8 @@ script
        $('seek').value = 0;
        $('elapsed').textContent = '0:00';
      }
+     const group = groupOf(index);
+     activePlaylistIndex = group.startsWith('p') ? Number(group.slice(1)) : (playlists.length ? null : activePlaylistIndex);
      if (startTime !== null) seekTo(startTime);
      highlight(index); render(); updateLink();
      try { await audio.play(); if(token === request) render(); }
@@ -369,9 +483,26 @@ script
    $('vol-up').onclick = () => setVolume(.1);
    $('vol-down').onclick = () => setVolume(-.1);
    $('toggle').onclick = () => play(current < 0 ? selected : current);
-   $('next').onclick = () => { if (songs.length) play((current + 1) % songs.length); };
-   $('previous').onclick = () => { if (!songs.length) return; if(audio.currentTime > 3) audio.currentTime = 0; else play((current <= 0 ? songs.length : current) - 1); };
-   $('shuffle').onclick = () => { if (!songs.length) return; const choices = songs.map((_, i) => i).filter(i => i !== current); play(choices[Math.floor(Math.random() * choices.length)] ?? 0); };
+   $('next').onclick = () => {
+    if (!songs.length) return;
+    if (current < 0) { play(0); return; }
+    const g = groupIndices(current);
+    play(g[(g.indexOf(current) + 1) % g.length]);
+   };
+   $('previous').onclick = () => {
+    if (!songs.length) return;
+    if (current < 0) { play(songs.length - 1); return; }
+    if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    const g = groupIndices(current);
+    const pos = g.indexOf(current);
+    play(g[(pos <= 0 ? g.length : pos) - 1]);
+   };
+   $('shuffle').onclick = () => {
+    if (!songs.length) return;
+    const g = groupIndices(current >= 0 ? current : selected);
+    const choices = g.filter(i => i !== current);
+    play(choices[Math.floor(Math.random() * choices.length)] ?? g[0] ?? 0);
+   };
    $('seek').addEventListener('input', e => { if(Number.isFinite(audio.duration)) seekTo(Number(e.target.value) / 1000 * audio.duration); });
    audio.addEventListener('timeupdate', () => {
      const duration = Number.isFinite(audio.duration) ? audio.duration : Number(songs[current]?.dataset.duration || 0);
@@ -385,7 +516,17 @@ script
    audio.addEventListener('pause', updateLink);
    ['play','pause','loadedmetadata'].forEach(event => audio.addEventListener(event, render));
    audio.addEventListener('error', () => { $('now-title').textContent = 'Unable to load song'; $('now-detail').textContent = 'Check that the music file is available'; });
-   audio.addEventListener('ended', () => { if(repeat === 2) play(current, 0); else if(current < songs.length - 1) play(current + 1); else if(repeat === 1) play(0); else render(); });
+   audio.addEventListener('ended', () => {
+    if (repeat === 2) play(current, 0);
+    else if (current < 0) render();
+    else {
+     const g = groupIndices(current);
+     const pos = g.indexOf(current);
+     if (pos < g.length - 1) play(g[pos + 1]);
+     else if (repeat === 1) play(g[0]);
+     else render();
+    }
+   });
    let wheelDelta = 0;
    const wheel = $('wheel');
    document.querySelector('.ipod').addEventListener('wheel', e => {
@@ -418,4 +559,4 @@ script
 
 // Skills
 // Add a song: name the file "Artist - Title - Year", append it as the last entry in catalog.scroll (id, title, artist, year, duration via ffprobe, file; optional url, recorded), then run scroll build to regenerate catalog json/tsv/csv/js. Don't commit.
-// Playlists: add playlist=2.12.42.2 (catalog numbers and/or permalinks, dotted, repeats allowed) to the URL by hand. There is no playlist UI.
+// Playlists: add playlists=untitled.1.4.22;foobar.2.32.3 to the URL, or Shift-click a song to start an untitled playlist and append more. With playlists, the list shows each playlist, a blank row, then All Songs. Playback stays inside the current playlist, or the full catalog from All Songs. song= is a 1-based playable-row number when playlists are present (playlist songs first, then All Songs), or a permalink / catalog number otherwise.
