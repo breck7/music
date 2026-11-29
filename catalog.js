@@ -14,10 +14,10 @@ const catalog = [
     "tags": "american folk",
     "title": "Fire on the Mountain",
     "link": "https://citizen-dj.labs.loc.gov/items/loc-musicbox/2012041902/",
-    "file": "Alan Jabbour & Ken Perlman - Fire on the Mountain - 2012.mp3",
+    "file": "Alan Jabbour & Ken Perlman - Fire on the Mountain - 2012.m4a",
     "artist": "Alan Jabbour & Ken Perlman",
     "year": 2012,
-    "duration": "335"
+    "duration": "139"
   },
   {
     "id": "pushin-on-foot",
