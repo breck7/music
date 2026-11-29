@@ -18,10 +18,16 @@ yearParser
 durationParser
  extends abstractStringMeasureParser
 
+bpmParser
+ extends abstractIntegerMeasureParser
+
 urlParser
  extends abstractUrlMeasureParser
 
 recordedParser
+ extends abstractStringMeasureParser
+
+tagsParser
  extends abstractStringMeasureParser
 
 id one-day-more
@@ -30,6 +36,7 @@ artist U.S. Army Chorus
 title One Day More
 year 2026
 duration 123
+tags american musical
 
 id fire-on-the-mountain
 file Alan Jabbour & Ken Perlman - Fire on the Mountain - 2012.mp3
@@ -37,6 +44,7 @@ artist Alan Jabbour & Ken Perlman
 title Fire on the Mountain
 year 2012
 duration 335
+tags american folk
 
 id pushin-on-foot
 file Revenue Hefner - Pushin On' Foot - 2022.mp3
@@ -58,6 +66,7 @@ artist Mint Tingle
 title Beaver Pleaser
 year 2012
 duration 301
+bpm 105
 
 id ghost
 file Howie Day - Ghost - 2023 Hawaii Blue Note.m4a
@@ -65,6 +74,7 @@ artist Howie Day
 title Ghost
 year 2023
 duration 536
+tags american live
 
 id onvacation
 file onVacationForAWeekLeesYunits.m4a
@@ -72,6 +82,7 @@ artist Lees Yunits
 title On Vacation for a Week
 year 1989
 duration 120
+bpm 105
 
 id every-picture-tells-a-story
 file Kerry Muzzey - Every Picture Tells a Story - 2014.m4a
@@ -79,6 +90,7 @@ artist Kerry Muzzey
 title Every Picture Tells a Story
 year 2014
 duration 314
+tags american instrumental
 
 id bobcaygeon
 file The Tragically Hip - Bobcaygeon.mp3
@@ -86,6 +98,8 @@ artist The Tragically Hip
 title Bobcaygeon
 year 1998
 duration 295
+bpm 85
+tags canadian rock
 
 id fireplace-sounds
 file Fireplace Sounds - Breck Yunits - 2026 - Hawaii.m4a
@@ -93,6 +107,7 @@ artist Breck Yunits
 title Fireplace Sounds
 year 2026
 duration 611
+tags ambient
 
 id rendezvous
 file Rendezvous - Duva.mp4
@@ -107,8 +122,10 @@ artist Tad Jennings
 title Champagne Supernova (cover)
 year 2026
 duration 169
+bpm 79
 url https://www.tadjennings.com/
 recorded Oct 13, 2026 at Turtle Bay, Oahu, Hawaii by Breck Yunits
+tags cover live
 
 id ozone
 file Ozone - Dragostea din tei.m4a
@@ -116,6 +133,8 @@ artist Ozone
 title Dragostea din tei
 year 2003
 duration 209
+bpm 130
+tags moldovan pop
 
 id he-got-game
 file Public Enemy - He Got Game.m4a
@@ -123,6 +142,7 @@ artist Public Enemy
 title He Got Game
 year 1998
 duration 239
+tags american hiphop
 
 id i-would-die-4-u
 file Goose - I Would Die 4 U (Prince Cover) - 2024.m4a
@@ -131,6 +151,7 @@ title I Would Die 4 U (Prince Cover)
 year 2024
 duration 140
 url https://x.com/902Vickers/status/1831854551697387582
+tags american rock cover
 
 id oceans
 file Hillsong UNITED - Oceans (Where Feet May Fail) - Live in Israel 2018.m4a
@@ -139,6 +160,7 @@ title Oceans (Where Feet May Fail)
 year 2018
 duration 578
 recorded Live in Israel 2018
+tags australian live
 
 id im-alright
 file Kenny Loggins - I'm Alright - 1980.m4a
@@ -146,6 +168,7 @@ artist Kenny Loggins
 title I'm Alright
 year 1980
 duration 224
+tags american rock
 
 id i-wanna-know-what-love-is
 file Foreigner - I Wanna Know What Love Is - 1984.mp3
@@ -153,6 +176,7 @@ artist Foreigner
 title I Wanna Know What Love Is
 year 1984
 duration 255
+tags rock
 
 id heart-of-gold
 file Neil Young - Heart of Gold (Live at BBC) - 1971.m4a
@@ -161,6 +185,7 @@ title Heart of Gold (Live at BBC)
 year 1971
 duration 212
 recorded Live at BBC 1971
+tags canadian folk live
 
 id somewhere-over-the-rainbow
 file Israel Kamakawiwoʻole - Somewhere Over the Rainbow What a Wonderful World - 1993.m4a
@@ -168,6 +193,8 @@ artist Israel Kamakawiwoʻole
 title Somewhere Over the Rainbow / What a Wonderful World
 year 1993
 duration 210
+bpm 85
+tags hawaiian
 
 id fade-into-you
 file Mazzy Star - Fade Into You (Live at Shoreline Amphitheatre) - 1994.m4a
@@ -176,6 +203,7 @@ title Fade Into You
 year 1994
 duration 263
 recorded Live at Shoreline Amphitheatre 1994
+tags american live
 
 id the-distance
 file Cake - The Distance - 1996.m4a
@@ -183,6 +211,7 @@ artist Cake
 title The Distance
 year 1996
 duration 181
+tags american rock
 
 id chariots-of-fire
 file Vangelis - Chariots of Fire - 1981.m4a
@@ -190,6 +219,7 @@ artist Vangelis
 title Chariots of Fire
 year 1981
 duration 208
+tags greek instrumental
 
 id nothing-compares-to-u
 file Daniel Ho - Nothing Compares to U (Prince Cover) - 2026.m4a
@@ -197,6 +227,7 @@ artist Daniel Ho
 title Nothing Compares to U (Prince Cover)
 year 2026
 duration 280
+tags cover
 
 id kids
 file MGMT - Kids - 2007.m4a
@@ -204,6 +235,8 @@ artist MGMT
 title Kids
 year 2007
 duration 302
+bpm 123
+tags american pop
 
 id turn-turn-turn
 file The Byrds - Turn, Turn, Turn - 1965.m4a
@@ -211,6 +244,7 @@ artist The Byrds
 title Turn, Turn, Turn
 year 1965
 duration 235
+tags american folk rock
 
 id glycerine
 file Bush - Glycerine - Live at Woodstock 1999.m4a
@@ -219,6 +253,7 @@ title Glycerine
 year 1999
 duration 292
 recorded Live at Woodstock 1999
+tags british rock live
 
 id crazy
 file Seal - Crazy - 1991.m4a
@@ -226,7 +261,9 @@ artist Seal
 title Crazy
 year 1991
 duration 264
+bpm 102
 url https://www.youtube.com/watch?v=4Fc67yQsPqQ
+tags british pop
 
 id the-sounds-of-silence
 file Simon & Garfunkel - The Sounds of Silence - 1965.m4a
@@ -234,6 +271,7 @@ artist Simon & Garfunkel
 title The Sounds of Silence
 year 1965
 duration 185
+tags american folk
 
 id pink-pony-club
 file Chappell Roan - Pink Pony Club - Live at the 67th Grammy Awards 2025.m4a
@@ -241,8 +279,10 @@ artist Chappell Roan
 title Pink Pony Club
 year 2025
 duration 275
+bpm 107
 url https://www.youtube.com/watch?v=i79Gly1ZM5w
 recorded Live at the 67th Grammy Awards 2025
+tags american pop live
 
 id age-of-aquarius
 file The 5th Dimension - Age of Aquarius - 1969.m4a
@@ -251,6 +291,7 @@ title Age of Aquarius
 year 1969
 duration 229
 url https://www.youtube.com/watch?v=kjxSCAalsBE
+tags american pop musical
 
 id monday-circle-song
 file Circle Song - Monday Circle Song - Live 2026.m4a
@@ -260,6 +301,7 @@ year 2026
 duration 407
 url https://x.com/cyantist/status/2117788651069567071
 recorded Live at a circle song, Nov 2026, first note sung by Diana; shared by Cyan Banister
+tags live
 
 id i-took-a-pill-in-ibiza
 file Mike Posner - I Took a Pill in Ibiza (Seeb Remix) - 2016.m4a
@@ -267,7 +309,9 @@ artist Mike Posner
 title I Took a Pill in Ibiza (Seeb Remix)
 year 2016
 duration 209
+bpm 101
 url https://www.youtube.com/watch?v=foE1mO2yM04
+tags american pop
 
 id hallelujah
 file Jeff Buckley - Hallelujah (Live at Bearsville) - 1993.m4a
@@ -276,6 +320,7 @@ title Hallelujah (Live at Bearsville)
 year 1993
 duration 389
 url https://www.youtube.com/watch?v=y8AWFf7EAc4
+tags american live cover
 
 id wagon-wheel
 file Old Crow Medicine Show - Wagon Wheel (Live at the Grand Ole Opry) - 2024.m4a
@@ -284,6 +329,7 @@ title Wagon Wheel (Live at the Grand Ole Opry)
 year 2024
 duration 303
 url https://www.youtube.com/watch?v=ph_4nDOlPiI
+tags american folk live
 
 id the-general
 file Dispatch - The General - 1997.m4a
@@ -291,26 +337,32 @@ artist Dispatch
 title The General
 year 1997
 duration 244
+tags american rock
 
 id sweet-melissa
 file Allman Brothers Band - Sweet Melissa.m4a
 artist Allman Brothers Band
 title Sweet Melissa
 duration 212
+bpm 83
 url https://www.youtube.com/watch?v=R5XJDxe7TVY
+tags american rock
 
 id dont-let-me-down
 file The Beatles - Dont Let Me Down - Live on Roof.m4a
 artist The Beatles
 title Dont Let Me Down
 duration 199
+bpm 81
 recorded Live on Roof
+tags live british rock
 
 id say-yes
 file Say Yes - Elliott Smith.m4a
 artist Elliott Smith
 title Say Yes
 duration 138
+tags american folk
 
 id goodnight-saigon
 file Goodnight Saigon - Billy Joel - 1982.m4a
@@ -318,6 +370,7 @@ artist Billy Joel
 title Goodnight Saigon
 year 1982
 duration 326
+tags american pop
 
 id brothers-in-arms
 file Brothers in Arms - Dire Straights - 1985.m4a
@@ -325,27 +378,32 @@ artist Dire Straights
 title Brothers in Arms
 year 1985
 duration 298
+tags british rock
 
 id bohemian-rhapsody
 file Queen – Bohemian Rhapsody.m4a
 artist Queen
 title Bohemian Rhapsody
 duration 357
+tags british rock
 
 id changes
 file 2Pac - Changes ft. Talent.m4a
 artist 2Pac
 title Changes ft. Talent
 duration 268
+tags american hiphop
 
 id my-house
 file Flo Rida - My House.m4a
 artist Flo Rida
 title My House
 duration 190
+tags american hiphop
 
 id black-betty
 file Ram Jam - Black Betty.m4a
 artist Ram Jam
 title Black Betty
 duration 144
+tags american rock
