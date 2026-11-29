@@ -26,7 +26,7 @@ permalink index.html
 buildHtml
 metaTags
 // Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. A segment with no dot (playlists=live sort:bpm, or mixed with playlists=british;foobar.2.32.3) is a Search query: matching catalog songs, in that filter/sort order, become the playlist, titled with the query. Shift-clicking onto a query playlist turns it into an explicit song list. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
-// Page source; background: bg.jpg. Build with: scroll build
+// Page source; background: bg.jpg. Drop images or audio onto the page to keep a local slideshow and catalog in IndexedDB. Build with: scroll build
 // Photo: Duke University East Campus Union, June 2006. Bluedog423. Released into the public domain.
 // https://commons.wikimedia.org/wiki/File:UnionEast2.jpg
 // Fire on the Mountain: artist from https://citizen-dj.labs.loc.gov/items/loc-musicbox/2012041902/ ; year from recording creation tag.
@@ -51,18 +51,25 @@ a 28
  rel noopener
 
 div
- id artist-link
- addClass artist-link
-
-div
  addClass backdrop
  div
+  id bg-a
   addClass backdrop-layer
+ div
+  id bg-b
+  addClass backdrop-layer
+
+div
+ id drop-overlay
+ addClass drop-overlay
 
 main
  addClass stage
  section
   addClass introduction
+  div
+   id artist-link
+   addClass artist-link
   h1 Music of a People
    https://github.com/breck7/music
  section
@@ -166,14 +173,17 @@ css
  html { min-height:100%; background:#afa28c; }
  .originStory { position:fixed; right:4.75rem; bottom:1.6rem; z-index:10; color:#f8f5eb; font-size:15px; text-decoration:none; text-shadow:0 1px 3px rgba(0,0,0,.5); }
  .originStory:hover { text-decoration:underline; }
- .artist-link { position:fixed; left:2rem; top:1.5rem; z-index:10; color:#f8f5eb; font-size:15px; letter-spacing:.2px; text-shadow:0 1px 3px rgba(0,0,0,.5); max-width:min(46vw,22rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; pointer-events:none; transition:opacity .4s ease; }
+ .artist-link { display:block; min-height:1.4em; max-width:100%; color:inherit; font-size:15px; letter-spacing:.2px; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; pointer-events:none; transition:opacity .4s ease; }
  .artist-link.on { opacity:1; pointer-events:auto; }
  .artist-link a { color:inherit; text-decoration:none; }
  .artist-link a:hover { text-decoration:underline; text-underline-offset:4px; }
  body { margin:0; min-height:100svh; font-family:Arial,Helvetica,sans-serif; color:#f8f5eb; background:#afa28c; }
- .backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
- .backdrop-layer { position:absolute; inset:-8%; background:center 42% / cover no-repeat url('bg.jpg'); animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
+ .backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:center 42% / cover no-repeat url('bg.jpg'); }
+ .backdrop-layer { position:absolute; inset:-8%; background:center 42% / cover no-repeat url('bg.jpg'); opacity:0; transition:opacity 1.2s ease; animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
+ .backdrop-layer.on { opacity:1; }
  body.playing .backdrop-layer { animation-play-state:running; }
+ .drop-overlay { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:28px; background:rgba(22,26,21,.58); color:#f8f5eb; font-family:Georgia,'Times New Roman',serif; font-size:clamp(18px,2.5vw,30px); letter-spacing:.2px; text-align:center; text-shadow:0 2px 16px #0008; opacity:0; pointer-events:none; transition:opacity .2s ease; }
+ .drop-overlay.on { opacity:1; }
  .backdrop::after { content:''; position:absolute; inset:0; z-index:2; background:linear-gradient(90deg,rgba(22,26,21,.37),rgba(22,26,21,.04) 55%,rgba(22,26,21,.17)),linear-gradient(0deg,rgba(22,26,21,.5),transparent 24%,transparent 83%,rgba(22,26,21,.2)); }
  @keyframes kenburns { from { transform:scale(1); } to { transform:scale(1.1) translate(-1.5%,-1%); } }
  a { color:inherit; text-decoration:none; }
@@ -237,7 +247,7 @@ css
  @media(min-width:1500px) { .player { width:400px; } }
  @media(max-width:700px) { .backdrop-layer { background-position:45% 40%; } .masthead { padding:24px; } .edition { display:none; } .stage { min-height:auto; display:flex; flex-direction:column; gap:22px; padding:20px 24px 28px; } .introduction { align-self:center; padding:0; text-align:center; } h1 { font-size:40px; margin:10px 0; letter-spacing:-1.5px; } .introduction p { display:none; } .eyebrow { font-size:8px; } .player { width:min(340px,100%); } .footer { padding:18px 24px; justify-content:center; text-align:center; } .photo-credit { display:none; } }
  @media(prefers-reduced-motion:no-preference) { .player { animation:drop-in .9s cubic-bezier(.22,1,.36,1) both; } @keyframes drop-in { from { transform:translateY(calc(-100vh - 100%)); } to { transform:translateY(0); } } }
- @media(prefers-reduced-motion:reduce) { .backdrop-layer { animation:none; } .artist-link { transition:none; } }
+ @media(prefers-reduced-motion:reduce) { .backdrop-layer { animation:none; transition:none; } .artist-link,.drop-overlay { transition:none; } }
 
 catalog.js
 script
@@ -261,6 +271,7 @@ script
 script
  (() => {
    const $ = id => document.getElementById(id);
+   $('bg-a').classList.add('on');
    const list = $('songs');
    const catalogSongs = [...list.querySelectorAll('.song')];
    catalogSongs.forEach((el, i) => { el.dataset.catalog = String(i + 1); });
@@ -268,6 +279,21 @@ script
    const audio = new Audio();
    audio.preload = 'metadata';
    let selected = 0, current = -1, request = 0, pendingSeek = null, autoplayBlocked = false, addedTimer;
+   const localUrls = new Map();
+   const dbp = new Promise((res, rej) => {
+    const req = indexedDB.open('moap', 1);
+    req.onupgradeneeded = () => { const db = req.result; db.createObjectStore('images', {keyPath:'id', autoIncrement:true}); db.createObjectStore('tracks', {keyPath:'id'}); };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+   });
+   const idb = (store, mode, fn) => dbp.then(db => new Promise((res, rej) => {
+    const t = db.transaction(store, mode), r = fn(t.objectStore(store));
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+   }));
+   const idbAll = store => idb(store, 'readonly', s => s.getAll());
+   const idbPut = (store, val) => idb(store, 'readwrite', s => s.put(val));
+   const ready = Promise.all([idbAll('images'), idbAll('tracks')]).catch(() => [[], []]);
    const catalogEntry = token => {
     if (/^[1-9]\d*$/.test(token)) {
      const n = Number(token);
@@ -590,6 +616,7 @@ script
    }
    function render() {
      document.body.classList.toggle('playing', current >= 0 && !audio.paused);
+     armSlideshow();
      syncArtist();
      if (current < 0) return;
      const s = songs[current].dataset;
@@ -605,7 +632,7 @@ script
      if (current !== index) {
        pendingSeek = startTime;
        current = index;
-       audio.src = new URL(encodeURIComponent(songs[index].dataset.file), location.href).href;
+       audio.src = localUrls.get(songs[index].dataset.song) || new URL(encodeURIComponent(songs[index].dataset.file), location.href).href;
        $('seek').value = 0;
        $('elapsed').textContent = '0:00';
      }
@@ -726,9 +753,233 @@ script
      if(e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stepHighlight(e.key === 'ArrowDown' ? 1 : -1); }
      if(e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(current < 0 ? selected : current); }
    });
+   const defaultBg = 'bg.jpg';
+   let slides = [], slideI = 0, slideTimer, bgFront = 'a', bgUrl = defaultBg, bgTimer;
+   function flash(msg) {
+    $('now-detail').textContent = msg;
+    clearTimeout(addedTimer);
+    addedTimer = setTimeout(() => { if (current < 0) $('now-detail').textContent = 'Select a song to play'; else render(); }, 1600);
+   }
+   function showSlide(url, instant) {
+    url = url || defaultBg;
+    if (url === bgUrl && $('bg-' + bgFront).classList.contains('on')) return;
+    const next = bgFront === 'a' ? 'b' : 'a';
+    const incoming = $('bg-' + next), outgoing = $('bg-' + bgFront);
+    incoming.style.backgroundImage = 'url("' + url + '")';
+    incoming.style.zIndex = 1;
+    outgoing.style.zIndex = 0;
+    incoming.classList.add('on');
+    const done = () => { if (bgFront === next) outgoing.classList.remove('on'); };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    clearTimeout(bgTimer);
+    if (instant || reduce) done();
+    else bgTimer = setTimeout(done, 1200);
+    bgFront = next;
+    bgUrl = url;
+   }
+   function armSlideshow() {
+    clearTimeout(slideTimer);
+    if (slides.length < 2 || !document.body.classList.contains('playing')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    slideTimer = setTimeout(() => {
+     slideI = (slideI + 1) % slides.length;
+     showSlide(slides[slideI]);
+     armSlideshow();
+    }, 16000);
+   }
+   function parseFilename(name) {
+    const base = name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
+    const parts = base.split(/\s*[-–—]\s*/).map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 3 && /^\d{4}$/.test(parts[parts.length - 1]))
+     return { artist: parts[0], title: parts.slice(1, -1).join(' - '), year: parts[parts.length - 1] };
+    if (parts.length >= 2) return { artist: parts[0], title: parts.slice(1).join(' - '), year: '' };
+    return { artist: '', title: base || name, year: '' };
+   }
+   const yearish = v => (String(v || '').match(/\b(?:19|20)\d{2}\b/) || [''])[0];
+   const findBytes = (u, s) => {
+    const b = Array.from(s, c => c.charCodeAt(0));
+    outer: for (let i = 0; i <= u.length - b.length; i++) {
+     for (let j = 0; j < b.length; j++) if (u[i + j] !== b[j]) continue outer;
+     return i;
+    }
+    return -1;
+   };
+   function parseId3(u) {
+    const syn = i => ((u[i] & 0x7f) << 21) | ((u[i + 1] & 0x7f) << 14) | ((u[i + 2] & 0x7f) << 7) | (u[i + 3] & 0x7f);
+    const ver = u[3], tags = {};
+    let i = 10 + ((u[5] & 0x40) ? syn(10) + 4 : 0);
+    const end = Math.min(u.length, 10 + syn(6));
+    const dec = (bytes, enc) => new TextDecoder(enc === 1 ? 'utf-16' : enc === 2 ? 'utf-16be' : enc === 3 ? 'utf-8' : 'iso-8859-1').decode(bytes).replace(/\0/g, '').trim();
+    while (i + 10 < end) {
+     const id = String.fromCharCode(...u.slice(i, i + 4));
+     if (!/^[A-Z0-9]{4}$/.test(id)) break;
+     const len = ver === 4 ? syn(i + 4) : ((u[i + 4] << 24) | (u[i + 5] << 16) | (u[i + 6] << 8) | u[i + 7]) >>> 0;
+     if (!len || i + 10 + len > u.length) break;
+     if (id === 'TIT2' || id === 'TPE1' || id === 'TYER' || id === 'TDRC') tags[id] = dec(u.slice(i + 11, i + 10 + len), u[i + 10]);
+     i += 10 + len;
+    }
+    return { title: tags.TIT2 || '', artist: tags.TPE1 || '', year: yearish(tags.TYER || tags.TDRC) };
+   }
+   function parseItunes(u) {
+    const typAt = i => String.fromCharCode(...u.slice(i, i + 4));
+    const u32 = i => ((u[i] << 24) | (u[i + 1] << 16) | (u[i + 2] << 8) | u[i + 3]) >>> 0;
+    const at = findBytes(u, 'ilst');
+    if (at < 4) return { title: '', artist: '', year: '' };
+    const end = Math.min(u.length, at - 4 + u32(at - 4)), tags = {};
+    let p = at + 4;
+    const nam = '\xA9nam', art = '\xA9ART', art2 = '\xA9art', day = '\xA9day';
+    while (p + 8 <= end) {
+     const size = u32(p), typ = typAt(p + 4);
+     if (size < 8 || p + size > end) break;
+     if (typ === nam || typ === art || typ === art2 || typ === day) {
+      let j = p + 8;
+      while (j + 16 <= p + size) {
+       const ds = u32(j);
+       if (typAt(j + 4) === 'data') { tags[typ] = new TextDecoder('utf-8').decode(u.slice(j + 16, j + ds)).replace(/\0/g, '').trim(); break; }
+       if (ds < 8) break;
+       j += ds;
+      }
+     }
+     p += size;
+    }
+    return { title: tags[nam] || '', artist: tags[art] || tags[art2] || '', year: yearish(tags[day]) };
+   }
+   async function readTags(file) {
+    try {
+     const slice = async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer());
+     const head = await slice(0, Math.min(file.size, 2e6));
+     if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) return parseId3(head);
+     let tags = parseItunes(head);
+     if (!(tags.title || tags.artist || tags.year) && file.size > 2e6)
+      tags = parseItunes(await slice(Math.max(0, file.size - 2e6), file.size));
+     return tags;
+    } catch (err) { return { title: '', artist: '', year: '' }; }
+   }
+   function audioDuration(file) {
+    return new Promise(res => {
+     const el = new Audio(), url = URL.createObjectURL(file);
+     let finished = false;
+     const done = n => { if (finished) return; finished = true; el.src = ''; URL.revokeObjectURL(url); res(n); };
+     setTimeout(() => done(0), 4000);
+     el.preload = 'metadata';
+     el.onloadedmetadata = () => done(Math.round(el.duration) || 0);
+     el.onerror = () => done(0);
+     el.src = url;
+    });
+   }
+   function uniqueId(title, artist) {
+    const base = (artist ? artist + '-' + title : title).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'track';
+    let id = base, n = 2;
+    while (catalogSongs.some(el => el.dataset.song === id)) id = base + '-' + n++;
+    return id;
+   }
+   function addLocalSong(t) {
+    if (catalogSongs.some(el => el.dataset.song === t.id)) return;
+    localUrls.set(t.id, URL.createObjectURL(t.blob));
+    const a = document.createElement('a');
+    a.className = 'song';
+    a.href = encodeURIComponent(t.file || t.id);
+    a.dataset.file = t.file || t.id;
+    a.dataset.artist = t.artist || '';
+    a.dataset.title = t.title || '';
+    a.dataset.song = t.id;
+    a.dataset.year = t.year || '';
+    a.dataset.duration = String(t.duration || 0);
+    a.dataset.tags = t.tags || 'local';
+    a.dataset.link = '';
+    const titleEl = document.createElement('span');
+    titleEl.className = 'song-title';
+    titleEl.textContent = t.title || '';
+    const artistEl = document.createElement('span');
+    artistEl.className = 'song-artist';
+    artistEl.textContent = t.artist || '';
+    a.append(titleEl, artistEl);
+    a.dataset.catalog = String(catalogSongs.length + 1);
+    catalogSongs.push(a);
+   }
+   function refreshCatalog() {
+    const playing = current >= 0 ? rowMark(songs[current]) : null;
+    const cursor = songs[selected] ? rowMark(songs[selected]) : null;
+    playlists.forEach(pl => { if (pl.query) pl.ids = querySongs(pl.query); });
+    renderList();
+    if (playing) {
+     current = findRow(playing);
+     if (current < 0) current = songs.findIndex(el => el.dataset.file === playing.file || el.dataset.song === playing.file);
+    }
+    const cursorIndex = findRow(cursor);
+    if (songs.length) highlight(cursorIndex >= 0 ? cursorIndex : Math.max(0, current), false);
+    if (playlists.length) updateLink();
+   }
+   async function addImages(files) {
+    for (const f of files) {
+     try { await idbPut('images', { blob: f, name: f.name }); } catch (err) {}
+     slides.push(URL.createObjectURL(f));
+    }
+    slideI = slides.length - 1;
+    showSlide(slides[slideI]);
+    armSlideshow();
+   }
+   async function addAudios(files) {
+    for (const f of files) {
+     const meta = parseFilename(f.name), tags = await readTags(f);
+     const title = (tags.title || meta.title || f.name).trim();
+     const artist = (tags.artist || meta.artist || '').trim();
+     const year = tags.year || meta.year || '';
+     const rec = { id: uniqueId(title, artist), title, artist, year, duration: await audioDuration(f), tags: 'local', file: f.name, blob: f };
+     try { await idbPut('tracks', rec); } catch (err) {}
+     addLocalSong(rec);
+    }
+    refreshCatalog();
+   }
+   const isImage = f => (f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name);
+   const isAudio = f => (f.type || '').startsWith('audio/') || /\.(mp3|m4a|ogg|opus|wav|flac|aac)$/i.test(f.name);
+   let dragDepth = 0;
+   const dropOverlay = $('drop-overlay');
+   dropOverlay.textContent = 'Drop images to add to slideshow, or audio to add to catalog';
+   dropOverlay.setAttribute('aria-hidden', 'true');
+   const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+   document.addEventListener('dragenter', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    if (++dragDepth === 1) dropOverlay.classList.add('on');
+   });
+   document.addEventListener('dragover', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+   });
+   document.addEventListener('dragleave', e => {
+    if (!hasFiles(e)) return;
+    if (--dragDepth <= 0) { dragDepth = 0; dropOverlay.classList.remove('on'); }
+   });
+   document.addEventListener('drop', async e => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropOverlay.classList.remove('on');
+    const files = [...(e.dataTransfer?.files || [])];
+    const images = files.filter(isImage), audios = files.filter(isAudio);
+    if (images.length) await addImages(images);
+    if (audios.length) await addAudios(audios);
+    const bits = [];
+    if (images.length) bits.push(images.length === 1 ? '1 photo' : images.length + ' photos');
+    if (audios.length === 1) bits.push(catalogSongs[catalogSongs.length - 1].dataset.title);
+    else if (audios.length) bits.push(audios.length + ' songs');
+    if (bits.length) flash('Added ' + bits.join(' and '));
+   });
+   let hydrated;
+   function hydrate() {
+    if (!hydrated) hydrated = (async () => {
+     const [imgs, tracks] = await ready;
+     slides = (imgs || []).map(rec => URL.createObjectURL(rec.blob));
+     if (slides.length) { slideI = 0; showSlide(slides[0], true); }
+     for (const t of tracks || []) addLocalSong(t);
+    })();
+    return hydrated;
+   }
+   bindSongs();
    highlight(0, false);
-   window.addEventListener('hashchange', openLink);
-   openLink();
+   window.addEventListener('hashchange', () => hydrate().then(openLink));
+   hydrate().then(openLink);
  })();
 
 
