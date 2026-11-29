@@ -163,12 +163,18 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    return el ? Number(el.dataset.catalog) : 0;
   };
   const playlistTitle = token => (token || '').trim() || 'untitled';
-  const serializePlaylists = lists => lists.map(pl => [pl.title.replace(/[.;]/g, ' ').trim() || 'untitled', ...pl.ids].join('.')).join(';');
+  const serializePlaylists = lists => lists.map(pl => pl.query || [pl.title.replace(/[.;]/g, ' ').trim() || 'untitled', ...pl.ids].join('.')).join(';');
   const parsePlaylists = (raw, legacy) => {
    if (!raw) return [];
    const lists = [];
    for (const segment of raw.split(';')) {
     if (!segment) continue;
+    if (!legacy && !segment.includes('.')) {
+     const query = segment.trim();
+     const ids = query ? querySongs(query) : [];
+     if (ids.length) lists.push({ title: query, ids, query });
+     continue;
+    }
     const tokens = segment.split('.');
     const titled = !legacy || !catalogNumber(tokens[0] || '');
     const title = playlistTitle(titled ? tokens[0] : '');
@@ -251,6 +257,11 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    const hay = `${el.dataset.artist || ''} ${el.dataset.title || ''} ${el.dataset.tags || ''}`.toLowerCase();
    return filters.every(word => hay.includes(word));
   };
+  function querySongs(raw) {
+   const { filters, sortKey, desc } = parseQuery(raw);
+   const run = sortKey ? sortSongs(catalogSongs, sortKey, desc) : catalogSongs;
+   return run.filter(el => matchesQuery(el, filters)).map(el => Number(el.dataset.catalog));
+  }
   function applySearch() {
    const { filters, sortKey, desc } = parseQuery($('song-search').value);
    const kids = [...list.children];
@@ -362,7 +373,11 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    if (activePlaylistIndex == null || !playlists[activePlaylistIndex]) {
     playlists.push({ title: 'untitled', ids: [num] });
     activePlaylistIndex = playlists.length - 1;
-   } else playlists[activePlaylistIndex].ids.push(num);
+   } else {
+    const pl = playlists[activePlaylistIndex];
+    if (pl.query) delete pl.query;
+    pl.ids.push(num);
+   }
    renderList();
    if (playing) {
     current = findRow(playing);

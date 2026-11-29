@@ -25,7 +25,7 @@ description A pocketful of music. Scroll, shuffle, and listen.
 permalink index.html
 buildHtml
 metaTags
-// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
+// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. A segment with no dot (playlists=live sort:bpm, or mixed with playlists=british;foobar.2.32.3) is a Search query: matching catalog songs, in that filter/sort order, become the playlist, titled with the query. Shift-clicking onto a query playlist turns it into an explicit song list. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
 // Page source; background: bg.jpg. Build with: scroll build
 // Photo: Duke University East Campus Union, June 2006. Bluedog423. Released into the public domain.
 // https://commons.wikimedia.org/wiki/File:UnionEast2.jpg
@@ -261,12 +261,18 @@ script
     return el ? Number(el.dataset.catalog) : 0;
    };
    const playlistTitle = token => (token || '').trim() || 'untitled';
-   const serializePlaylists = lists => lists.map(pl => [pl.title.replace(/[.;]/g, ' ').trim() || 'untitled', ...pl.ids].join('.')).join(';');
+   const serializePlaylists = lists => lists.map(pl => pl.query || [pl.title.replace(/[.;]/g, ' ').trim() || 'untitled', ...pl.ids].join('.')).join(';');
    const parsePlaylists = (raw, legacy) => {
     if (!raw) return [];
     const lists = [];
     for (const segment of raw.split(';')) {
      if (!segment) continue;
+     if (!legacy && !segment.includes('.')) {
+      const query = segment.trim();
+      const ids = query ? querySongs(query) : [];
+      if (ids.length) lists.push({ title: query, ids, query });
+      continue;
+     }
      const tokens = segment.split('.');
      const titled = !legacy || !catalogNumber(tokens[0] || '');
      const title = playlistTitle(titled ? tokens[0] : '');
@@ -349,6 +355,11 @@ script
     const hay = `${el.dataset.artist || ''} ${el.dataset.title || ''} ${el.dataset.tags || ''}`.toLowerCase();
     return filters.every(word => hay.includes(word));
    };
+   function querySongs(raw) {
+    const { filters, sortKey, desc } = parseQuery(raw);
+    const run = sortKey ? sortSongs(catalogSongs, sortKey, desc) : catalogSongs;
+    return run.filter(el => matchesQuery(el, filters)).map(el => Number(el.dataset.catalog));
+   }
    function applySearch() {
     const { filters, sortKey, desc } = parseQuery($('song-search').value);
     const kids = [...list.children];
@@ -460,7 +471,11 @@ script
     if (activePlaylistIndex == null || !playlists[activePlaylistIndex]) {
      playlists.push({ title: 'untitled', ids: [num] });
      activePlaylistIndex = playlists.length - 1;
-    } else playlists[activePlaylistIndex].ids.push(num);
+    } else {
+     const pl = playlists[activePlaylistIndex];
+     if (pl.query) delete pl.query;
+     pl.ids.push(num);
+    }
     renderList();
     if (playing) {
      current = findRow(playing);
@@ -667,4 +682,4 @@ script
 
 // Skills
 // Add a song: name the file "Artist - Title - Year", append it as the last entry in catalog.scroll (id, title, artist, year, duration via ffprobe, file; optional url, recorded, bpm, tags), then run scroll build to regenerate catalog json/tsv/csv/js. Don't commit.
-// Playlists: add playlists=untitled.1.4.22;foobar.2.32.3 to the URL, or Shift-click a song to start an untitled playlist and append more. With playlists, the list shows each playlist, a blank row, then All Songs. Playback stays inside the current playlist, or the full catalog from All Songs. song= is a 1-based playable-row number when playlists are present (playlist songs first, then All Songs), or a permalink / catalog number otherwise.
+// Playlists: add playlists=untitled.1.4.22;foobar.2.32.3 to the URL, or a segment with no dot (playlists=live sort:bpm) to build a playlist from that Search query, or Shift-click a song to start an untitled playlist and append more (a Shift-click on a query playlist freezes it into an explicit list). With playlists, the list shows each playlist, a blank row, then All Songs. Playback stays inside the current playlist, or the full catalog from All Songs. song= is a 1-based playable-row number when playlists are present (playlist songs first, then All Songs), or a permalink / catalog number otherwise.
