@@ -21,7 +21,9 @@
 <body>
 <style>.abstractIconButtonParser {position:absolute;top:0.25rem; }.abstractIconButtonParser svg {fill: rgba(204,204,204,.8);width:1.875rem;height:1.875rem; padding: 0 7px;} .abstractIconButtonParser:hover svg{fill: #333;}</style><a href="https://github.com/breck7/music" class="doNotPrint abstractIconButtonParser" style="position:fixed; right:2rem; top:1.5rem; z-index:10;"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Source code on GitHub</title><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
 <a id="particle32" class="originStory" href="https://28.breck.lol/" target="_blank" rel="noopener" class="originStory">28</a>
-<main id="particle34" class="stage"><section id="particle1" class="introduction"><h1 id="particle1" ><a href="https://github.com/breck7/music">Music of a People</a></h1></section>
+<div id="artist-link" class="artist-link"></div>
+<div id="particle36" class="backdrop"><div id="particle1" class="backdrop-layer"></div></div>
+<main id="particle38" class="stage"><section id="particle1" class="introduction"><h1 id="particle1" ><a href="https://github.com/breck7/music">Music of a People</a></h1></section>
 <section id="particle2" aria-label="iPod music player" class="player"><div id="particle2" class="ipod"><svg class="shell" viewBox="0 0 400 650" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
   <linearGradient id="chrome" x1="0" y1="0" x2="400" y2="650" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".15" stop-color="#b8b9b7"/><stop offset=".27" stop-color="#fbfbf7"/><stop offset=".6" stop-color="#999b99"/><stop offset=".83" stop-color="#eee"/><stop offset="1" stop-color="#858780"/></linearGradient>
@@ -63,16 +65,24 @@
 html { min-height:100%; background:#afa28c; }
 .originStory { position:fixed; right:4.75rem; bottom:1.6rem; z-index:10; color:#f8f5eb; font-size:15px; text-decoration:none; text-shadow:0 1px 3px rgba(0,0,0,.5); }
 .originStory:hover { text-decoration:underline; }
-body { margin:0; min-height:100svh; font-family:Arial,Helvetica,sans-serif; color:#f8f5eb; background:linear-gradient(90deg,rgba(22,26,21,.37),rgba(22,26,21,.04) 55%,rgba(22,26,21,.17)),url('bg.jpg') center 42% / cover fixed; }
-body::before { content:''; position:fixed; inset:0; background:linear-gradient(0deg,rgba(22,26,21,.5),transparent 24%,transparent 83%,rgba(22,26,21,.2)); pointer-events:none; }
+.artist-link { position:fixed; left:2rem; top:1.5rem; z-index:10; color:#f8f5eb; font-size:15px; letter-spacing:.2px; text-shadow:0 1px 3px rgba(0,0,0,.5); max-width:min(46vw,22rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; pointer-events:none; transition:opacity .4s ease; }
+.artist-link.on { opacity:1; pointer-events:auto; }
+.artist-link a { color:inherit; text-decoration:none; }
+.artist-link a:hover { text-decoration:underline; text-underline-offset:4px; }
+body { margin:0; min-height:100svh; font-family:Arial,Helvetica,sans-serif; color:#f8f5eb; background:#afa28c; }
+.backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.backdrop-layer { position:absolute; inset:-8%; background:center 42% / cover no-repeat url('bg.jpg'); animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
+body.playing .backdrop-layer { animation-play-state:running; }
+.backdrop::after { content:''; position:absolute; inset:0; z-index:2; background:linear-gradient(90deg,rgba(22,26,21,.37),rgba(22,26,21,.04) 55%,rgba(22,26,21,.17)),linear-gradient(0deg,rgba(22,26,21,.5),transparent 24%,transparent 83%,rgba(22,26,21,.2)); }
+@keyframes kenburns { from { transform:scale(1); } to { transform:scale(1.1) translate(-1.5%,-1%); } }
 a { color:inherit; text-decoration:none; }
 a:hover { text-decoration:underline; text-underline-offset:4px; }
 body .abstractIconButtonParser svg { fill: rgba(248,245,235,.85); transition:fill .18s; }
 body .abstractIconButtonParser:hover svg { fill:#fff; }
-.masthead,.footer { position:relative; display:flex; align-items:center; justify-content:space-between; padding:32px 4vw; gap:16px; font-size:10px; letter-spacing:1.7px; }
+.masthead,.footer { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; padding:32px 4vw; gap:16px; font-size:10px; letter-spacing:1.7px; }
 .masthead a { font-size:14px; font-weight:700; letter-spacing:3px; }
 .edition { opacity:.85; }
-.stage { position:relative; min-height:100svh; display:grid; grid-template-columns:1fr 1fr; align-items:center; padding:26px 10vw 36px 7vw; gap:40px; }
+.stage { position:relative; z-index:1; min-height:100svh; display:grid; grid-template-columns:1fr 1fr; align-items:center; padding:26px 10vw 36px 7vw; gap:40px; }
 .introduction { align-self:end; padding-bottom:68px; text-shadow:0 2px 25px #3e3c34; }
 .eyebrow { font-size:10px; letter-spacing:3px; }
 h1 { font-family:Georgia,'Times New Roman',serif; font-size:clamp(38px,5vw,76px); font-weight:400; letter-spacing:-3px; line-height:1.03; margin:17px 0; }
@@ -124,8 +134,9 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
 .footer { padding-top:16px; padding-bottom:22px; font-size:9px; letter-spacing:1px; }
 .photo-credit { font-size:8px; opacity:.75; }
 @media(min-width:1500px) { .player { width:400px; } }
-@media(max-width:700px) { body { background-position:45% 40%; } .masthead { padding:24px; } .edition { display:none; } .stage { min-height:auto; display:flex; flex-direction:column; gap:22px; padding:20px 24px 28px; } .introduction { align-self:center; padding:0; text-align:center; } h1 { font-size:40px; margin:10px 0; letter-spacing:-1.5px; } .introduction p { display:none; } .eyebrow { font-size:8px; } .player { width:min(340px,100%); } .footer { padding:18px 24px; justify-content:center; text-align:center; } .photo-credit { display:none; } }
-@media(prefers-reduced-motion:no-preference) { .player { animation:drop-in .9s cubic-bezier(.22,1,.36,1) both; } @keyframes drop-in { from { transform:translateY(calc(-100vh - 100%)); } to { transform:translateY(0); } } }</style>
+@media(max-width:700px) { .backdrop-layer { background-position:45% 40%; } .masthead { padding:24px; } .edition { display:none; } .stage { min-height:auto; display:flex; flex-direction:column; gap:22px; padding:20px 24px 28px; } .introduction { align-self:center; padding:0; text-align:center; } h1 { font-size:40px; margin:10px 0; letter-spacing:-1.5px; } .introduction p { display:none; } .eyebrow { font-size:8px; } .player { width:min(340px,100%); } .footer { padding:18px 24px; justify-content:center; text-align:center; } .photo-credit { display:none; } }
+@media(prefers-reduced-motion:no-preference) { .player { animation:drop-in .9s cubic-bezier(.22,1,.36,1) both; } @keyframes drop-in { from { transform:translateY(calc(-100vh - 100%)); } to { transform:translateY(0); } } }
+@media(prefers-reduced-motion:reduce) { .backdrop-layer { animation:none; } .artist-link { transition:none; } }</style>
 <script  src="catalog.js"></script>
 <script>document.getElementById("songs").innerHTML = catalog.map(song => `
   <a class="song"
@@ -137,7 +148,8 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     data-year="${song.year || ""}"
     data-duration="${song.duration}"
     data-bpm="${song.bpm || ""}"
-    data-tags="${song.tags || ""}">
+    data-tags="${song.tags || ""}"
+    data-link="${song.link || ""}">
     <span class="song-title">${song.title}</span>
     <span class="song-artist">${song.artist}</span>
   </a>
@@ -363,6 +375,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    current = -1;
    selected = 0;
    renderList();
+   render();
    if (songs.length) highlight(0, false);
   }
   function addToPlaylist(link) {
@@ -439,7 +452,40 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     songs.forEach((button, i) => { button.classList.toggle('selected', i === selected); button.setAttribute('aria-current', i === current ? 'true' : 'false'); });
     if (scroll) songs[selected].scrollIntoView({block:'nearest', behavior:'instant'});
   }
+  let artistKey = '', artistTimer;
+  function fillArtist(key) {
+   const badge = $('artist-link');
+   if (!key) { badge.replaceChildren(); return; }
+   const i = key.indexOf('\0'), artist = key.slice(0, i), link = key.slice(i + 1);
+   if (link) {
+    const a = document.createElement('a');
+    a.href = link;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = artist;
+    badge.replaceChildren(a);
+   } else badge.replaceChildren(document.createTextNode(artist));
+  }
+  function syncArtist() {
+   const next = current < 0 ? '' : `${songs[current].dataset.artist || ''}\0${songs[current].dataset.link || ''}`;
+   if (next === artistKey) return;
+   artistKey = next;
+   const badge = $('artist-link'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const show = () => {
+    fillArtist(artistKey);
+    if (!artistKey) return;
+    if (reduce) badge.classList.add('on');
+    else requestAnimationFrame(() => requestAnimationFrame(() => badge.classList.add('on')));
+   };
+   if (reduce) { clearTimeout(artistTimer); artistTimer = 0; badge.classList.toggle('on', !!artistKey); show(); return; }
+   if (!badge.classList.contains('on') && !artistTimer) { show(); return; }
+   badge.classList.remove('on');
+   if (artistTimer) return;
+   artistTimer = setTimeout(() => { artistTimer = 0; show(); }, 400);
+  }
   function render() {
+    document.body.classList.toggle('playing', current >= 0 && !audio.paused);
+    syncArtist();
     if (current < 0) return;
     const s = songs[current].dataset;
     $('now-title').textContent = `${audio.paused ? 'Ⅱ' : '▶'} ${s.catalog}. ${s.title}`;
