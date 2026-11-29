@@ -200,7 +200,7 @@ css
  .next { right:23%; top:66%; width:16%; height:12%; }
  .toggle { left:40%; top:80%; width:20%; height:8%; }
  .shuffle { left:37%; top:63.7%; width:26%; height:16%; }
- .ipod > .vol-up, .ipod > .vol-down { right:-1.7%; width:3.5%; height:2.7%; border-radius:0 3px 3px 0; background:linear-gradient(90deg,#fffefa,#f4f4ed 55%,#dfdfd8); box-shadow:1px 0 1px #0001, inset 1px 0 0 #fff; z-index:0; }
+ .ipod > .vol-up, .ipod > .vol-down { right:-1%; width:1.5%; height:2.7%; border-radius:0 3px 3px 0; background:linear-gradient(90deg,#fffefa,#f4f4ed 55%,#dfdfd8); box-shadow:1px 0 1px #0001, inset 1px 0 0 #fff; z-index:0; }
  .ipod > .vol-up { top:9.23%; }
  .ipod > .vol-down { top:13.13%; }
  .ipod > .vol-up:active, .ipod > .vol-down:active { background:linear-gradient(90deg,#f4f4ed,#dfdfd8); box-shadow:inset 0 0 2px #0001; }
