@@ -25,7 +25,7 @@ description A pocketful of music. Scroll, shuffle, and listen.
 permalink index.html
 buildHtml
 metaTags
-// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. Optional volume=0.7 (0–1); omitted at 1. The address tracks playback for sharing.
+// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or playlist position if playlist is set). playlist=2.black-betty.42.2 is a dot-separated mix of catalog numbers and permalinks; repeats are kept; invalid entries are skipped. Optional volume=0.7 (0–1); omitted at 1. The address tracks playback for sharing.
 // Page source; background: bg.jpg. Build with: scroll build
 // Photo: Duke University East Campus Union, June 2006. Bluedog423. Released into the public domain.
 // https://commons.wikimedia.org/wiki/File:UnionEast2.jpg
@@ -234,13 +234,50 @@ script
  (() => {
    const $ = id => document.getElementById(id);
    const list = $('songs');
-   const songs = [...list.querySelectorAll('.song')];
+   const catalogSongs = [...list.querySelectorAll('.song')];
+   catalogSongs.forEach((el, i) => { el.dataset.catalog = String(i + 1); });
+   let songs = catalogSongs, playlistKey = null;
    const audio = new Audio();
    audio.preload = 'metadata';
    let selected = 0, current = -1, request = 0, pendingSeek = null, autoplayBlocked = false;
+   const catalogEntry = token => {
+    if (/^[1-9]\d*$/.test(token)) {
+     const n = Number(token);
+     return n <= catalogSongs.length ? catalogSongs[n - 1] : null;
+    }
+    return catalogSongs.find(song => song.dataset.song === token) || null;
+   };
+   const playIndex = token => {
+    if (token == null || token === '') return -1;
+    if (/^[1-9]\d*$/.test(token)) {
+     const n = Number(token);
+     return n <= songs.length ? n - 1 : -1;
+    }
+    return songs.findIndex(song => song.dataset.song === token);
+   };
+   function bindSongs() {
+    songs.forEach((link, i) => { link.onclick = e => { e.preventDefault(); play(i); }; });
+   }
+   function applyPlaylist(raw) {
+    const key = raw || '';
+    if (key === playlistKey) return;
+    playlistKey = key;
+    const items = key ? key.split('.').map(catalogEntry).filter(Boolean) : catalogSongs;
+    list.replaceChildren(...(key ? items.map(el => el.cloneNode(true)) : catalogSongs));
+    songs = [...list.querySelectorAll('.song')];
+    current = -1;
+    selected = 0;
+    bindSongs();
+    if (songs.length) highlight(0, false);
+   }
    function updateLink() {
      if (pendingSeek !== null) return;
-     const params = current < 0 ? new URLSearchParams() : new URLSearchParams({song:songs[current].dataset.song, t:String(Math.floor(audio.currentTime || 0))});
+     const params = new URLSearchParams();
+     if (current >= 0) {
+      params.set('song', playlistKey ? String(current + 1) : songs[current].dataset.song);
+      params.set('t', String(Math.floor(audio.currentTime || 0)));
+     }
+     if (playlistKey) params.set('playlist', playlistKey);
      const volume = Math.round(audio.volume * 10) / 10;
      if (volume !== 1) params.set('volume', String(volume));
      const hash = params.toString() ? '#'+params : '';
@@ -262,7 +299,8 @@ script
      const params = location.hash.length > 1 ? hash : new URLSearchParams(location.search);
      const volume = Number(params.get('volume'));
      if (params.has('volume') && Number.isFinite(volume)) audio.volume = Math.min(1, Math.max(0, Math.round(volume * 10) / 10));
-     const index = songs.findIndex(song => song.dataset.song === params.get('song'));
+     applyPlaylist(params.get('playlist') || '');
+     const index = playIndex(params.get('song'));
      if (index < 0) return;
      const raw = params.get('t') || '0';
      const seconds = /^(?:\d+:){0,2}\d+(?:\.\d+)?$/.test(raw) ? raw.split(':').reduce((total, part) => total * 60 + Number(part), 0) : 0;
@@ -278,7 +316,7 @@ script
    function render() {
      if (current < 0) return;
      const s = songs[current].dataset;
-     $('now-title').textContent = `${audio.paused ? 'Ⅱ' : '▶'} ${s.title}`;
+     $('now-title').textContent = `${audio.paused ? 'Ⅱ' : '▶'} ${s.catalog}. ${s.title}`;
      $('now-detail').textContent = autoplayBlocked ? 'Press play to start here' : (s.year ? `${s.artist} · ${s.year}` : s.artist);
      $('toggle').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
    }
@@ -299,7 +337,6 @@ script
      try { await audio.play(); if(token === request) render(); }
      catch(error) { if(token !== request || error.name === 'AbortError') return; if(error.name === 'NotAllowedError') { autoplayBlocked = true; render(); } else { $('now-title').textContent = 'Could not play this file'; $('now-detail').textContent = 'Select a song to try again'; } }
    }
-   songs.forEach((link, i) => link.addEventListener('click', e => { e.preventDefault(); play(i); }));
    const repeatModes = [
      { label: 'Repeat off', flag: '' },
      { label: 'Repeat all songs', flag: '↻ ALL' },
@@ -332,9 +369,9 @@ script
    $('vol-up').onclick = () => setVolume(.1);
    $('vol-down').onclick = () => setVolume(-.1);
    $('toggle').onclick = () => play(current < 0 ? selected : current);
-   $('next').onclick = () => play((current + 1) % songs.length);
-   $('previous').onclick = () => { if(audio.currentTime > 3) audio.currentTime = 0; else play((current <= 0 ? songs.length : current) - 1); };
-   $('shuffle').onclick = () => { const choices = songs.map((_, i) => i).filter(i => i !== current); play(choices[Math.floor(Math.random() * choices.length)] ?? 0); };
+   $('next').onclick = () => { if (songs.length) play((current + 1) % songs.length); };
+   $('previous').onclick = () => { if (!songs.length) return; if(audio.currentTime > 3) audio.currentTime = 0; else play((current <= 0 ? songs.length : current) - 1); };
+   $('shuffle').onclick = () => { if (!songs.length) return; const choices = songs.map((_, i) => i).filter(i => i !== current); play(choices[Math.floor(Math.random() * choices.length)] ?? 0); };
    $('seek').addEventListener('input', e => { if(Number.isFinite(audio.duration)) seekTo(Number(e.target.value) / 1000 * audio.duration); });
    audio.addEventListener('timeupdate', () => {
      const duration = Number.isFinite(audio.duration) ? audio.duration : Number(songs[current]?.dataset.duration || 0);
@@ -381,3 +418,4 @@ script
 
 // Skills
 // Add a song: name the file "Artist - Title - Year", append it as the last entry in catalog.scroll (id, title, artist, year, duration via ffprobe, file; optional url, recorded), then run scroll build to regenerate catalog json/tsv/csv/js. Don't commit.
+// Playlists: add playlist=2.12.42.2 (catalog numbers and/or permalinks, dotted, repeats allowed) to the URL by hand. There is no playlist UI.
