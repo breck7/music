@@ -362,5 +362,12 @@ const catalog = [
     "file": "Flo Rida - My House.m4a",
     "artist": "Flo Rida",
     "duration": "190"
+  },
+  {
+    "id": "black-betty",
+    "title": "Black Betty",
+    "file": "Ram Jam - Black Betty.m4a",
+    "artist": "Ram Jam",
+    "duration": "144"
   }
 ]
