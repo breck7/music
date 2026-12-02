@@ -24,11 +24,10 @@ favicon favicon.png
 description A pocketful of music. Scroll, shuffle, and listen.
 permalink index.html
 buildHtml
+twitter @breckyunits
 metaTags
 // Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. A segment with no dot (playlists=live sort:bpm, or mixed with playlists=british;foobar.2.32.3) is a Search query: matching catalog songs, in that filter/sort order, become the playlist, titled with the query. Shift-clicking onto a query playlist turns it into an explicit song list. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
-// Page source; background: bg.jpg. Drop photos, videos, or audio onto the page to keep a local slideshow and catalog in IndexedDB. Build with: scroll build
-// Photo: Duke University East Campus Union, June 2006. Bluedog423. Released into the public domain.
-// https://commons.wikimedia.org/wiki/File:UnionEast2.jpg
+// Page source; background: AP911Auntie.mp4 (muted looping video, no audio). Drop photos, videos, or audio onto the page to keep a local slideshow and catalog in IndexedDB. Keys: n and b step the slideshow, p pauses or resumes backdrop motion (videos and Ken Burns) without affecting music, Backspace removes the current slide. Build with: scroll build
 // Fire on the Mountain: artist from https://citizen-dj.labs.loc.gov/items/loc-musicbox/2012041902/ ; year from recording creation tag.
 // Justin Labbe (2023) and Mint Tingle (2012): supplied by the collection owner.
 // Revenue Hefner song years (2022): confirmed by the collection owner.
@@ -55,6 +54,7 @@ div
  div
   id bg-a
   addClass backdrop-layer
+  <video src="AP911Auntie.mp4" muted autoplay loop playsinline></video>
  div
   id bg-b
   addClass backdrop-layer
@@ -178,11 +178,12 @@ css
  .artist-link a { color:inherit; text-decoration:none; }
  .artist-link a:hover { text-decoration:underline; text-underline-offset:4px; }
  body { margin:0; min-height:100svh; font-family:Arial,Helvetica,sans-serif; color:#f8f5eb; background:#afa28c; }
- .backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:center 42% / cover no-repeat url('bg.jpg'); }
- .backdrop-layer { position:absolute; inset:-8%; overflow:hidden; background:center 42% / cover no-repeat url('bg.jpg'); opacity:0; transition:opacity 1.2s ease; animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
+ .backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:#afa28c; }
+ .backdrop-layer { position:absolute; inset:-8%; overflow:hidden; opacity:0; transition:opacity 1.2s ease; animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
  .backdrop-layer.on { opacity:1; }
- .backdrop-layer video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 42%; pointer-events:none; }
+ .backdrop-layer p { margin:0; padding:0; display:contents; } .backdrop-layer video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 42%; pointer-events:none; }
  body.playing .backdrop-layer { animation-play-state:running; }
+ body.slideshow-paused .backdrop-layer { animation-play-state:paused; }
  .drop-overlay { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:28px; background:rgba(22,26,21,.58); color:#f8f5eb; font-family:Georgia,'Times New Roman',serif; font-size:clamp(18px,2.5vw,30px); letter-spacing:.2px; text-align:center; text-shadow:0 2px 16px #0008; opacity:0; pointer-events:none; transition:opacity .2s ease; }
  .drop-overlay.on { opacity:1; }
  .backdrop::after { content:''; position:absolute; inset:0; z-index:2; background:linear-gradient(90deg,rgba(22,26,21,.37),rgba(22,26,21,.04) 55%,rgba(22,26,21,.17)),linear-gradient(0deg,rgba(22,26,21,.5),transparent 24%,transparent 83%,rgba(22,26,21,.2)); }
@@ -273,6 +274,8 @@ script
  (() => {
    const $ = id => document.getElementById(id);
    $('bg-a').classList.add('on');
+   const bootVid = $('bg-a').querySelector('video');
+   if (bootVid) { bootVid.muted = true; bootVid.defaultMuted = true; bootVid.play().catch(() => {}); }
    const list = $('songs');
    const catalogSongs = [...list.querySelectorAll('.song')];
    catalogSongs.forEach((el, i) => { el.dataset.catalog = String(i + 1); });
@@ -756,8 +759,8 @@ script
      if(e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stepHighlight(e.key === 'ArrowDown' ? 1 : -1); }
      if(e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(current < 0 ? selected : current); }
    });
-   const defaultBg = 'bg.jpg';
-   let slides = [], slideI = 0, slideTimer, bgFront = 'a', bgUrl = defaultBg, bgTimer, bgGen = 0;
+   const defaultBg = 'AP911Auntie.mp4';
+   let slides = [], slideI = 0, slideTimer, bgFront = 'a', bgUrl = defaultBg, bgTimer, bgGen = 0, slideshowPaused = false;
    const isVideoName = s => /\.(mp4|webm|mov|m4v|ogv)$/i.test(s || '');
    const slideKind = rec => rec.kind || ((rec.type || rec.blob?.type || '').startsWith('video/') || isVideoName(rec.name) ? 'video' : 'image');
    function flash(msg) {
@@ -768,7 +771,7 @@ script
    function preloadSlide(slide, url) {
     return new Promise(res => {
      const done = el => { if (el) el.onloadeddata = el.onerror = el.onload = null; res(); };
-     if (slide && slide.kind === 'video') {
+     if ((slide && slide.kind === 'video') || isVideoName(url)) {
       const v = document.createElement('video');
       v.muted = true;
       v.preload = 'auto';
@@ -785,7 +788,7 @@ script
    }
    function paintLayer(el, slide, url) {
     const old = el.querySelector('video');
-    if (slide && slide.kind === 'video') {
+    if ((slide && slide.kind === 'video') || isVideoName(url)) {
      el.style.backgroundImage = 'none';
      const v = old || document.createElement('video');
      v.muted = true;
@@ -805,7 +808,9 @@ script
     const play = document.body.classList.contains('playing');
     document.querySelectorAll('.backdrop-layer video').forEach(v => {
      v.muted = true;
-     if (play) v.play().catch(() => {});
+     const src = v.dataset.url || v.getAttribute('src') || '';
+     if (slideshowPaused) v.pause();
+     else if (play || src.indexOf(defaultBg) !== -1) v.play().catch(() => {});
      else v.pause();
     });
    }
@@ -847,7 +852,7 @@ script
    }
    function armSlideshow() {
     clearTimeout(slideTimer);
-    if (slides.length < 2 || !document.body.classList.contains('playing')) return;
+    if (slideshowPaused || slides.length < 2 || !document.body.classList.contains('playing')) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     slideTimer = setTimeout(() => {
      slideI = (slideI + 1) % slides.length;
@@ -1079,6 +1084,14 @@ script
     const key = e.key.toLowerCase();
     if (key === 'n') stepSlide(1);
     else if (key === 'b') stepSlide(-1);
+    else if (key === 'p') {
+     slideshowPaused = !slideshowPaused;
+     document.body.classList.toggle('slideshow-paused', slideshowPaused);
+     if (slideshowPaused) clearTimeout(slideTimer);
+     else armSlideshow();
+     syncVideos();
+     flash(slideshowPaused ? 'Slideshow paused' : 'Slideshow playing');
+    }
     else if (e.key === 'Backspace' && !e.repeat && slides.length) {
      e.preventDefault();
      removeSlide();

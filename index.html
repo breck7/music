@@ -17,14 +17,15 @@
  <link rel="source" type="application/git" title="Source Code Repository" href="readme.scroll">
  
  <meta name="twitter:card" content="summary_large_image">
+ <meta name="twitter:creator" content="@breckyunits">
 </head>
 <body>
 <style>.abstractIconButtonParser {position:absolute;top:0.25rem; }.abstractIconButtonParser svg {fill: rgba(204,204,204,.8);width:1.875rem;height:1.875rem; padding: 0 7px;} .abstractIconButtonParser:hover svg{fill: #333;}</style><a href="https://github.com/breck7/music" class="doNotPrint abstractIconButtonParser" style="position:fixed; right:2rem; top:1.5rem; z-index:10;"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Source code on GitHub</title><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
-<a id="particle32" class="originStory" href="https://28.breck.lol/" target="_blank" rel="noopener" class="originStory">28</a>
-<div id="particle34" class="backdrop"><div id="bg-a" class="backdrop-layer"></div>
+<a id="particle31" class="originStory" href="https://28.breck.lol/" target="_blank" rel="noopener" class="originStory">28</a>
+<div id="particle33" class="backdrop"><div id="bg-a" class="backdrop-layer"><p id="particle2" class="scrollParagraph"><video src="AP911Auntie.mp4" muted autoplay loop playsinline></video></p></div>
 <div id="bg-b" class="backdrop-layer"></div></div>
 <div id="drop-overlay" class="drop-overlay"></div>
-<main id="particle38" class="stage"><section id="particle1" class="introduction"><div id="artist-link" class="artist-link"></div>
+<main id="particle37" class="stage"><section id="particle1" class="introduction"><div id="artist-link" class="artist-link"></div>
 <h1 id="particle2" ><a href="https://github.com/breck7/music">Music of a People</a></h1></section>
 <section id="particle2" aria-label="iPod music player" class="player"><div id="particle2" class="ipod"><svg class="shell" viewBox="0 0 400 650" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
@@ -72,11 +73,12 @@ html { min-height:100%; background:#afa28c; }
 .artist-link a { color:inherit; text-decoration:none; }
 .artist-link a:hover { text-decoration:underline; text-underline-offset:4px; }
 body { margin:0; min-height:100svh; font-family:Arial,Helvetica,sans-serif; color:#f8f5eb; background:#afa28c; }
-.backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:center 42% / cover no-repeat url('bg.jpg'); }
-.backdrop-layer { position:absolute; inset:-8%; overflow:hidden; background:center 42% / cover no-repeat url('bg.jpg'); opacity:0; transition:opacity 1.2s ease; animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
+.backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:#afa28c; }
+.backdrop-layer { position:absolute; inset:-8%; overflow:hidden; opacity:0; transition:opacity 1.2s ease; animation:kenburns 36s ease-in-out infinite alternate; animation-play-state:paused; }
 .backdrop-layer.on { opacity:1; }
-.backdrop-layer video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 42%; pointer-events:none; }
+.backdrop-layer p { margin:0; padding:0; display:contents; } .backdrop-layer video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 42%; pointer-events:none; }
 body.playing .backdrop-layer { animation-play-state:running; }
+body.slideshow-paused .backdrop-layer { animation-play-state:paused; }
 .drop-overlay { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:28px; background:rgba(22,26,21,.58); color:#f8f5eb; font-family:Georgia,'Times New Roman',serif; font-size:clamp(18px,2.5vw,30px); letter-spacing:.2px; text-align:center; text-shadow:0 2px 16px #0008; opacity:0; pointer-events:none; transition:opacity .2s ease; }
 .drop-overlay.on { opacity:1; }
 .backdrop::after { content:''; position:absolute; inset:0; z-index:2; background:linear-gradient(90deg,rgba(22,26,21,.37),rgba(22,26,21,.04) 55%,rgba(22,26,21,.17)),linear-gradient(0deg,rgba(22,26,21,.5),transparent 24%,transparent 83%,rgba(22,26,21,.2)); }
@@ -163,6 +165,8 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
 <script>(() => {
   const $ = id => document.getElementById(id);
   $('bg-a').classList.add('on');
+  const bootVid = $('bg-a').querySelector('video');
+  if (bootVid) { bootVid.muted = true; bootVid.defaultMuted = true; bootVid.play().catch(() => {}); }
   const list = $('songs');
   const catalogSongs = [...list.querySelectorAll('.song')];
   catalogSongs.forEach((el, i) => { el.dataset.catalog = String(i + 1); });
@@ -646,8 +650,8 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     if(e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); stepHighlight(e.key === 'ArrowDown' ? 1 : -1); }
     if(e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(current < 0 ? selected : current); }
   });
-  const defaultBg = 'bg.jpg';
-  let slides = [], slideI = 0, slideTimer, bgFront = 'a', bgUrl = defaultBg, bgTimer, bgGen = 0;
+  const defaultBg = 'AP911Auntie.mp4';
+  let slides = [], slideI = 0, slideTimer, bgFront = 'a', bgUrl = defaultBg, bgTimer, bgGen = 0, slideshowPaused = false;
   const isVideoName = s => /\.(mp4|webm|mov|m4v|ogv)$/i.test(s || '');
   const slideKind = rec => rec.kind || ((rec.type || rec.blob?.type || '').startsWith('video/') || isVideoName(rec.name) ? 'video' : 'image');
   function flash(msg) {
@@ -658,7 +662,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   function preloadSlide(slide, url) {
    return new Promise(res => {
     const done = el => { if (el) el.onloadeddata = el.onerror = el.onload = null; res(); };
-    if (slide && slide.kind === 'video') {
+    if ((slide && slide.kind === 'video') || isVideoName(url)) {
      const v = document.createElement('video');
      v.muted = true;
      v.preload = 'auto';
@@ -675,7 +679,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   }
   function paintLayer(el, slide, url) {
    const old = el.querySelector('video');
-   if (slide && slide.kind === 'video') {
+   if ((slide && slide.kind === 'video') || isVideoName(url)) {
     el.style.backgroundImage = 'none';
     const v = old || document.createElement('video');
     v.muted = true;
@@ -695,7 +699,9 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    const play = document.body.classList.contains('playing');
    document.querySelectorAll('.backdrop-layer video').forEach(v => {
     v.muted = true;
-    if (play) v.play().catch(() => {});
+    const src = v.dataset.url || v.getAttribute('src') || '';
+    if (slideshowPaused) v.pause();
+    else if (play || src.indexOf(defaultBg) !== -1) v.play().catch(() => {});
     else v.pause();
    });
   }
@@ -737,7 +743,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   }
   function armSlideshow() {
    clearTimeout(slideTimer);
-   if (slides.length < 2 || !document.body.classList.contains('playing')) return;
+   if (slideshowPaused || slides.length < 2 || !document.body.classList.contains('playing')) return;
    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
    slideTimer = setTimeout(() => {
     slideI = (slideI + 1) % slides.length;
@@ -969,6 +975,14 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    const key = e.key.toLowerCase();
    if (key === 'n') stepSlide(1);
    else if (key === 'b') stepSlide(-1);
+   else if (key === 'p') {
+    slideshowPaused = !slideshowPaused;
+    document.body.classList.toggle('slideshow-paused', slideshowPaused);
+    if (slideshowPaused) clearTimeout(slideTimer);
+    else armSlideshow();
+    syncVideos();
+    flash(slideshowPaused ? 'Slideshow paused' : 'Slideshow playing');
+   }
    else if (e.key === 'Backspace' && !e.repeat && slides.length) {
     e.preventDefault();
     removeSlide();
