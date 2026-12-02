@@ -468,5 +468,15 @@
     "file": "Ram Jam - Black Betty.m4a",
     "artist": "Ram Jam",
     "duration": "144"
+  },
+  {
+    "id": "can-i-kick-it",
+    "tags": "american hiphop",
+    "title": "Can I Kick It",
+    "link": "https://atribecalledquest.com/",
+    "file": "A Tribe Called Quest - Can I Kick It - 1990.m4a",
+    "artist": "A Tribe Called Quest",
+    "year": 1990,
+    "duration": "234"
   }
 ]
