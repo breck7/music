@@ -26,7 +26,7 @@ permalink index.html
 buildHtml
 twitter @breckyunits
 metaTags
-// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. A segment with no dot (playlists=live sort:bpm, or mixed with playlists=british;foobar.2.32.3) is a Search query: matching catalog songs, in that filter/sort order, become the playlist, titled with the query. Shift-clicking onto a query playlist turns it into an explicit song list. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
+// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. On load a query string is moved into the hash. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. A segment with no dot (playlists=live sort:bpm, or mixed with playlists=british;foobar.2.32.3) is a Search query: matching catalog songs, in that filter/sort order, become the playlist, titled with the query. Shift-clicking onto a query playlist turns it into an explicit song list. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
 // Page source; background: AP911Auntie.mp4 (muted looping video, no audio). Drop photos, videos, or audio onto the page to keep a local slideshow and catalog in IndexedDB. Keys: n and b step the slideshow, p pauses or resumes backdrop motion (videos and Ken Burns) without affecting music, Backspace removes the current slide. Build with: scroll build
 // Fire on the Mountain: artist from https://citizen-dj.labs.loc.gov/items/loc-musicbox/2012041902/ ; year from recording creation tag.
 // Justin Labbe (2023) and Mint Tingle (2012): supplied by the collection owner.
@@ -553,7 +553,7 @@ script
      const volume = Math.round(audio.volume * 10) / 10;
      if (volume !== 1) params.set('volume', String(volume));
      const hash = params.toString() ? '#'+params : '';
-     if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+     if (location.hash !== hash || location.search) history.replaceState(null, '', location.pathname + hash);
    }
    function applySeek() {
      if (pendingSeek === null || !Number.isFinite(audio.duration)) return;
@@ -1100,6 +1100,12 @@ script
    });
    bindSongs();
    highlight(0, false);
+   if (location.search) {
+    const params = new URLSearchParams(location.search.slice(1));
+    for (const [k, v] of new URLSearchParams(location.hash.slice(1))) params.set(k, v);
+    const next = params.toString();
+    history.replaceState(null, '', location.pathname + (next ? '#' + next : ''));
+   }
    window.addEventListener('hashchange', () => hydrate().then(openLink));
    hydrate().then(openLink);
  })();

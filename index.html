@@ -443,7 +443,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     const volume = Math.round(audio.volume * 10) / 10;
     if (volume !== 1) params.set('volume', String(volume));
     const hash = params.toString() ? '#'+params : '';
-    if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+    if (location.hash !== hash || location.search) history.replaceState(null, '', location.pathname + hash);
   }
   function applySeek() {
     if (pendingSeek === null || !Number.isFinite(audio.duration)) return;
@@ -990,6 +990,12 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   });
   bindSongs();
   highlight(0, false);
+  if (location.search) {
+   const params = new URLSearchParams(location.search.slice(1));
+   for (const [k, v] of new URLSearchParams(location.hash.slice(1))) params.set(k, v);
+   const next = params.toString();
+   history.replaceState(null, '', location.pathname + (next ? '#' + next : ''));
+  }
   window.addEventListener('hashchange', () => hydrate().then(openLink));
   hydrate().then(openLink);
 })();</script>
