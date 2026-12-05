@@ -478,5 +478,27 @@
     "artist": "A Tribe Called Quest",
     "year": 1990,
     "duration": "234"
+  },
+  {
+    "id": "like-a-rolling-stone",
+    "tags": "american folk rock live",
+    "title": "Like a Rolling Stone (Live at Newport Folk Festival)",
+    "link": "https://www.bobdylan.com/",
+    "file": "bobDylan.likeARollingStoneLiveAtNewportFolkFestival.1965.m4a",
+    "artist": "Bob Dylan",
+    "year": 1965,
+    "duration": "357",
+    "recorded": "Live at Newport Folk Festival 1965"
+  },
+  {
+    "id": "i-will-wait",
+    "tags": "british folk live",
+    "title": "I Will Wait (Live at Red Rocks)",
+    "link": "https://www.mumfordandsons.com/",
+    "file": "mumfordSons.iWillWaitLiveAtRedRocks.2012.m4a",
+    "artist": "Mumford & Sons",
+    "year": 2012,
+    "duration": "295",
+    "recorded": "Live at Red Rocks 2012"
   }
 ]

@@ -466,3 +466,23 @@ year 1990
 duration 234
 tags american hiphop
 link https://atribecalledquest.com/
+
+id like-a-rolling-stone
+file bobDylan.likeARollingStoneLiveAtNewportFolkFestival.1965.m4a
+artist Bob Dylan
+title Like a Rolling Stone (Live at Newport Folk Festival)
+year 1965
+duration 357
+recorded Live at Newport Folk Festival 1965
+tags american folk rock live
+link https://www.bobdylan.com/
+
+id i-will-wait
+file mumfordSons.iWillWaitLiveAtRedRocks.2012.m4a
+artist Mumford & Sons
+title I Will Wait (Live at Red Rocks)
+year 2012
+duration 295
+recorded Live at Red Rocks 2012
+tags british folk live
+link https://www.mumfordandsons.com/
