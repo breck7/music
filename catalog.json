@@ -367,7 +367,7 @@
     "title": "Wagon Wheel (Darius Rucker and Old Crow Medicine Show live at Red Rocks)",
     "link": "https://www.crowmedicine.com/",
     "file": "oldCrowMedicineShow.wagonWheelDariusRuckerAndOldCrowMedicineShowLiveAtRedRocks.2026.m4a",
-    "artist": "Old Crow Medicine Show",
+    "artist": "Darius Rucker",
     "year": 2026,
     "duration": "334",
     "url": "https://www.youtube.com/watch?v=7_jOQ23SNXo"
@@ -500,5 +500,17 @@
     "year": 2012,
     "duration": "295",
     "recorded": "Live at Red Rocks 2012"
+  },
+  {
+    "id": "methamphetamine",
+    "tags": "american folk live",
+    "title": "Methamphetamine (Ryman Unplugged)",
+    "link": "https://www.crowmedicine.com/",
+    "file": "oldCrowMedicineShow.methamphetamineRymanUnplugged.2019.mp3",
+    "artist": "Old Crow Medicine Show",
+    "year": 2019,
+    "duration": "297",
+    "url": "https://www.youtube.com/watch?v=5rzEEFqCEgo",
+    "recorded": "Ryman Unplugged, Ryman Auditorium 2019"
   }
 ]

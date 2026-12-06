@@ -363,7 +363,7 @@ link https://jeffbuckley.com/
 
 id wagon-wheel
 file oldCrowMedicineShow.wagonWheelDariusRuckerAndOldCrowMedicineShowLiveAtRedRocks.2026.m4a
-artist Old Crow Medicine Show
+artist Darius Rucker
 title Wagon Wheel (Darius Rucker and Old Crow Medicine Show live at Red Rocks)
 year 2026
 duration 334
@@ -486,3 +486,14 @@ duration 295
 recorded Live at Red Rocks 2012
 tags british folk live
 link https://www.mumfordandsons.com/
+
+id methamphetamine
+file oldCrowMedicineShow.methamphetamineRymanUnplugged.2019.mp3
+artist Old Crow Medicine Show
+title Methamphetamine (Ryman Unplugged)
+year 2019
+duration 297
+url https://www.youtube.com/watch?v=5rzEEFqCEgo
+recorded Ryman Unplugged, Ryman Auditorium 2019
+tags american folk live
+link https://www.crowmedicine.com/
