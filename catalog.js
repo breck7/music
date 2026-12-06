@@ -512,5 +512,16 @@ const catalog = [
     "duration": "297",
     "url": "https://www.youtube.com/watch?v=5rzEEFqCEgo",
     "recorded": "Ryman Unplugged, Ryman Auditorium 2019"
+  },
+  {
+    "id": "hold-my-hand",
+    "tags": "american pop",
+    "title": "Hold My Hand (From \"Top Gun: Maverick\")",
+    "link": "https://www.ladygaga.com/",
+    "file": "ladyGaga.holdMyHandFromTopGunMaverick.2022.mp3",
+    "artist": "Lady Gaga",
+    "year": 2022,
+    "duration": "227",
+    "url": "https://www.youtube.com/watch?v=O2CIAKVTOrc"
   }
 ]
