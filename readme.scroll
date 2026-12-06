@@ -26,7 +26,7 @@ permalink index.html
 buildHtml
 twitter @breckyunits
 metaTags
-// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. On load a query string is moved into the hash. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. A segment with no dot (playlists=live sort:bpm, or mixed with playlists=british;foobar.2.32.3) is a Search query: matching catalog songs, in that filter/sort order, become the playlist, titled with the query. Shift-clicking onto a query playlist turns it into an explicit song list. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. The address tracks playback for sharing.
+// Deep links: #song=less-is-more&t=45 (seconds), or ?song=less-is-more&t=1:15. On load a query string is moved into the hash. song can be a permalink or a 1-based number (catalog number, or a playable-row number if playlists are set: playlist songs first, then All Songs). playlists=untitled.1.4.22;foobar.2.32.3 is one or more semicolon-separated playlists; each starts with a title, then dotted catalog numbers and/or permalinks; repeats are kept; invalid songs are skipped. A segment with no dot (playlists=live sort:bpm, or mixed with playlists=british;foobar.2.32.3) is a Search query: matching catalog songs, in that filter/sort order, become the playlist, titled with the query. Shift-clicking onto a query playlist turns it into an explicit song list. The older playlist=2.black-betty.42.2 form still works as one untitled playlist. Optional volume=0.7 (0–1); omitted at 1. Shift-click a song to create or append to the active playlist. Optional shuffle=foo seeds a replayable shuffle of the catalog (and All Songs); any alphanumeric word works, other characters are ignored, and the shuffle button writes a random 6-character word there. The address tracks playback for sharing.
 // Page source; background: AP911Auntie.mp4 (muted looping video, no audio). Drop photos, videos, or audio onto the page to keep a local slideshow and catalog in IndexedDB. Keys: n and b step the slideshow, p pauses or resumes backdrop motion (videos and Ken Burns) without affecting music, Backspace removes the current slide. Build with: scroll build
 // Fire on the Mountain: artist from https://citizen-dj.labs.loc.gov/items/loc-musicbox/2012041902/ ; year from recording creation tag.
 // Justin Labbe (2023) and Mint Tingle (2012): supplied by the collection owner.
@@ -158,7 +158,7 @@ main
    button
     id shuffle
     addClass shuffle
-    aria-label Play a random song
+    aria-label Shuffle the song order
    button
     id vol-up
     addClass vol-up
@@ -281,6 +281,60 @@ script
    const catalogSongs = [...list.querySelectorAll('.song')];
    catalogSongs.forEach((el, i) => { el.dataset.catalog = String(i + 1); });
    let songs = catalogSongs, playlists = [], activePlaylistIndex = null, listReady = false;
+   let shuffleSeed = '';
+   const normalizeSeed = raw => String(raw ?? '').replace(/[^A-Za-z0-9]/g, '');
+   const cyrb128 = str => {
+    let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+    for (let i = 0, k; i < str.length; i++) {
+     k = str.charCodeAt(i);
+     h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+     h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+     h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+     h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+    }
+    h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+    h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+    h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+    h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+    h1 ^= h2 ^ h3 ^ h4;
+    h2 ^= h1;
+    h3 ^= h1;
+    h4 ^= h1;
+    return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0];
+   };
+   const sfc32 = (a, b, c, d) => () => {
+    a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+    let t = (a + b) | 0;
+    a = b ^ b >>> 9;
+    b = c + (c << 3) | 0;
+    c = (c << 21 | c >>> 11);
+    d = d + 1 | 0;
+    t = (t + d) | 0;
+    c = (c + t) | 0;
+    return (t >>> 0) / 4294967296;
+   };
+   const seededShuffle = (items, seed) => {
+    const rand = sfc32(...cyrb128(seed));
+    const out = items.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+     const j = Math.floor(rand() * (i + 1));
+     [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+   };
+   const shuffledCatalog = () => shuffleSeed ? seededShuffle(catalogSongs, shuffleSeed) : catalogSongs;
+   const shuffleRank = el => {
+    if (!shuffleSeed) return Number(el.dataset.catalog);
+    const n = Number(el.dataset.catalog);
+    const i = shuffledCatalog().findIndex(song => Number(song.dataset.catalog) === n);
+    return i >= 0 ? i : n;
+   };
+   const randomShuffleWord = () => {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
+   };
    const audio = new Audio();
    audio.preload = 'metadata';
    let selected = 0, current = -1, request = 0, pendingSeek = null, autoplayBlocked = false, addedTimer;
@@ -422,7 +476,7 @@ script
      const run = kids.slice(i, j);
      const orig = [...run].sort((a, b) => {
       if (a.dataset.slot != null && b.dataset.slot != null) return Number(a.dataset.slot) - Number(b.dataset.slot);
-      return Number(a.dataset.catalog) - Number(b.dataset.catalog);
+      return shuffleRank(a) - shuffleRank(b);
      });
      (sortKey ? sortSongs(orig, sortKey, desc) : orig).forEach(el => list.insertBefore(el, kids[j] || null));
      i = j;
@@ -462,9 +516,10 @@ script
     $('song-search').blur();
    }
    function renderList() {
+    const catalog = shuffledCatalog();
     if (!playlists.length) {
-     list.replaceChildren(...catalogSongs);
-     songs = catalogSongs;
+     list.replaceChildren(...catalog);
+     songs = catalog;
      bindSongs();
      applySearch();
      return;
@@ -480,7 +535,7 @@ script
      nodes.push(gapRow());
     });
     nodes.push(gapRow(), headerRow('All Songs'));
-    catalogSongs.forEach(src => {
+    catalog.forEach(src => {
      const el = src.cloneNode(true);
      el.dataset.group = 'all';
      nodes.push(el);
@@ -505,7 +560,7 @@ script
    function applyPlaylists(raw, legacy) {
     const next = parsePlaylists(raw, legacy);
     const key = serializePlaylists(next);
-    if (listReady && key === serializePlaylists(playlists)) return;
+    if (listReady && key === serializePlaylists(playlists)) return false;
     listReady = true;
     playlists = next;
     activePlaylistIndex = null;
@@ -514,6 +569,27 @@ script
     renderList();
     render();
     if (songs.length) highlight(0, false);
+    return true;
+   }
+   const restoreRow = mark => {
+    if (!mark) return -1;
+    let i = findRow(mark);
+    if (i < 0) i = songs.findIndex(el => el.dataset.file === mark.file);
+    return i;
+   };
+   function applyShuffle(raw, push) {
+    const seed = normalizeSeed(raw);
+    const playing = current >= 0 ? rowMark(songs[current]) : null;
+    const cursor = songs[selected] ? rowMark(songs[selected]) : null;
+    shuffleSeed = seed;
+    if (listReady) {
+     renderList();
+     if (playing) current = restoreRow(playing);
+     const cursorIndex = restoreRow(cursor);
+     if (songs.length) highlight(cursorIndex >= 0 ? cursorIndex : Math.max(0, current), false);
+     render();
+    }
+    updateLink(push);
    }
    function addToPlaylist(link) {
     const num = Number(link.dataset.catalog);
@@ -542,7 +618,7 @@ script
     clearTimeout(addedTimer);
     addedTimer = setTimeout(() => { if (current < 0) $('now-detail').textContent = 'Select a song to play'; else render(); }, 1600);
    }
-   function updateLink() {
+   function updateLink(push) {
      if (pendingSeek !== null) return;
      const params = new URLSearchParams();
      if (current >= 0) {
@@ -550,10 +626,11 @@ script
       params.set('t', String(Math.floor(audio.currentTime || 0)));
      }
      if (playlists.length) params.set('playlists', serializePlaylists(playlists));
+     if (shuffleSeed) params.set('shuffle', shuffleSeed);
      const volume = Math.round(audio.volume * 10) / 10;
      if (volume !== 1) params.set('volume', String(volume));
      const hash = params.toString() ? '#'+params : '';
-     if (location.hash !== hash || location.search) history.replaceState(null, '', location.pathname + hash);
+     if (location.hash !== hash || location.search) history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + hash);
    }
    function applySeek() {
      if (pendingSeek === null || !Number.isFinite(audio.duration)) return;
@@ -571,8 +648,20 @@ script
      const params = location.hash.length > 1 ? hash : new URLSearchParams(location.search);
      const volume = Number(params.get('volume'));
      if (params.has('volume') && Number.isFinite(volume)) audio.volume = Math.min(1, Math.max(0, Math.round(volume * 10) / 10));
+     const seed = normalizeSeed(params.get('shuffle'));
+     const shuffleChanged = seed !== shuffleSeed;
+     shuffleSeed = seed;
      const legacy = !params.has('playlists') && params.has('playlist');
-     applyPlaylists(params.get('playlists') ?? params.get('playlist') ?? '', legacy);
+     const rebuilt = applyPlaylists(params.get('playlists') ?? params.get('playlist') ?? '', legacy);
+     if (!rebuilt && shuffleChanged && listReady) {
+      const playing = current >= 0 ? rowMark(songs[current]) : null;
+      const cursor = songs[selected] ? rowMark(songs[selected]) : null;
+      renderList();
+      if (playing) current = restoreRow(playing);
+      const cursorIndex = restoreRow(cursor);
+      if (songs.length) highlight(cursorIndex >= 0 ? cursorIndex : Math.max(0, current), false);
+      render();
+     }
      const index = playIndex(params.get('song'));
      if (index < 0) return;
      const raw = params.get('t') || '0';
@@ -696,11 +785,13 @@ script
     const pos = g.indexOf(current);
     play(g[(pos <= 0 ? g.length : pos) - 1]);
    };
+   let shuffleTimer;
    $('shuffle').onclick = () => {
-    if (!songs.length) return;
-    const g = groupIndices(current >= 0 ? current : selected);
-    const choices = g.filter(i => i !== current);
-    play(choices[Math.floor(Math.random() * choices.length)] ?? g[0] ?? 0);
+    if (!catalogSongs.length) return;
+    applyShuffle(randomShuffleWord(), true);
+    $('now-detail').textContent = `Shuffle ${shuffleSeed}`;
+    clearTimeout(shuffleTimer);
+    shuffleTimer = setTimeout(() => { if (current < 0) $('now-detail').textContent = 'Select a song to play'; else render(); }, 1600);
    };
    $('seek').addEventListener('input', e => { if(Number.isFinite(audio.duration)) seekTo(Number(e.target.value) / 1000 * audio.duration); });
    audio.addEventListener('timeupdate', () => {
@@ -1114,4 +1205,4 @@ script
 
 // Skills
 // Add a song: name the file artistName.songTitle.year.ext (each field camelCase starting lowercase, letters and digits only; strip punctuation and apostrophes, transliterate accents to ASCII; year is 4 digits; example: aTribeCalledQuest.canIKickIt.1990.m4a). Append it as the last entry in catalog.scroll (id, title, artist, year, duration via ffprobe, file; optional url, recorded, bpm, tags, link), then run scroll build to regenerate catalog json/tsv/csv/js. Don't commit.
-// Playlists: add playlists=untitled.1.4.22;foobar.2.32.3 to the URL, or a segment with no dot (playlists=live sort:bpm) to build a playlist from that Search query, or Shift-click a song to start an untitled playlist and append more (a Shift-click on a query playlist freezes it into an explicit list). With playlists, the list shows each playlist, a blank row, then All Songs. Playback stays inside the current playlist, or the full catalog from All Songs. song= is a 1-based playable-row number when playlists are present (playlist songs first, then All Songs), or a permalink / catalog number otherwise.
+// Playlists: add playlists=untitled.1.4.22;foobar.2.32.3 to the URL, or a segment with no dot (playlists=live sort:bpm) to build a playlist from that Search query, or Shift-click a song to start an untitled playlist and append more (a Shift-click on a query playlist freezes it into an explicit list). With playlists, the list shows each playlist, a blank row, then All Songs. Playback stays inside the current playlist, or the full catalog from All Songs. shuffle=foo (or the shuffle button) reorders the catalog with a seeded Fisher–Yates shuffle, replayable from that word; named playlists keep their own order. song= is a 1-based playable-row number when playlists are present (playlist songs first, then All Songs), or a permalink / catalog number otherwise.

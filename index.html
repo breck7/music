@@ -60,7 +60,7 @@
 <button id="previous" aria-label="Previous song" class="previous"></button>
 <button id="next" aria-label="Next song" class="next"></button>
 <button id="toggle" aria-label="Play or pause" class="toggle"></button>
-<button id="shuffle" aria-label="Play a random song" class="shuffle"></button>
+<button id="shuffle" aria-label="Shuffle the song order" class="shuffle"></button>
 <button id="vol-up" aria-label="Volume up" class="vol-up"></button>
 <button id="vol-down" aria-label="Volume down" class="vol-down"></button></div></section></main>
 <style>* { box-sizing: border-box; }
@@ -171,6 +171,60 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   const catalogSongs = [...list.querySelectorAll('.song')];
   catalogSongs.forEach((el, i) => { el.dataset.catalog = String(i + 1); });
   let songs = catalogSongs, playlists = [], activePlaylistIndex = null, listReady = false;
+  let shuffleSeed = '';
+  const normalizeSeed = raw => String(raw ?? '').replace(/[^A-Za-z0-9]/g, '');
+  const cyrb128 = str => {
+   let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+   for (let i = 0, k; i < str.length; i++) {
+    k = str.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+   }
+   h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+   h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+   h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+   h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+   h1 ^= h2 ^ h3 ^ h4;
+   h2 ^= h1;
+   h3 ^= h1;
+   h4 ^= h1;
+   return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0];
+  };
+  const sfc32 = (a, b, c, d) => () => {
+   a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+   let t = (a + b) | 0;
+   a = b ^ b >>> 9;
+   b = c + (c << 3) | 0;
+   c = (c << 21 | c >>> 11);
+   d = d + 1 | 0;
+   t = (t + d) | 0;
+   c = (c + t) | 0;
+   return (t >>> 0) / 4294967296;
+  };
+  const seededShuffle = (items, seed) => {
+   const rand = sfc32(...cyrb128(seed));
+   const out = items.slice();
+   for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+   }
+   return out;
+  };
+  const shuffledCatalog = () => shuffleSeed ? seededShuffle(catalogSongs, shuffleSeed) : catalogSongs;
+  const shuffleRank = el => {
+   if (!shuffleSeed) return Number(el.dataset.catalog);
+   const n = Number(el.dataset.catalog);
+   const i = shuffledCatalog().findIndex(song => Number(song.dataset.catalog) === n);
+   return i >= 0 ? i : n;
+  };
+  const randomShuffleWord = () => {
+   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+   const bytes = new Uint8Array(6);
+   crypto.getRandomValues(bytes);
+   return Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
+  };
   const audio = new Audio();
   audio.preload = 'metadata';
   let selected = 0, current = -1, request = 0, pendingSeek = null, autoplayBlocked = false, addedTimer;
@@ -312,7 +366,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     const run = kids.slice(i, j);
     const orig = [...run].sort((a, b) => {
      if (a.dataset.slot != null && b.dataset.slot != null) return Number(a.dataset.slot) - Number(b.dataset.slot);
-     return Number(a.dataset.catalog) - Number(b.dataset.catalog);
+     return shuffleRank(a) - shuffleRank(b);
     });
     (sortKey ? sortSongs(orig, sortKey, desc) : orig).forEach(el => list.insertBefore(el, kids[j] || null));
     i = j;
@@ -352,9 +406,10 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    $('song-search').blur();
   }
   function renderList() {
+   const catalog = shuffledCatalog();
    if (!playlists.length) {
-    list.replaceChildren(...catalogSongs);
-    songs = catalogSongs;
+    list.replaceChildren(...catalog);
+    songs = catalog;
     bindSongs();
     applySearch();
     return;
@@ -370,7 +425,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     nodes.push(gapRow());
    });
    nodes.push(gapRow(), headerRow('All Songs'));
-   catalogSongs.forEach(src => {
+   catalog.forEach(src => {
     const el = src.cloneNode(true);
     el.dataset.group = 'all';
     nodes.push(el);
@@ -395,7 +450,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
   function applyPlaylists(raw, legacy) {
    const next = parsePlaylists(raw, legacy);
    const key = serializePlaylists(next);
-   if (listReady && key === serializePlaylists(playlists)) return;
+   if (listReady && key === serializePlaylists(playlists)) return false;
    listReady = true;
    playlists = next;
    activePlaylistIndex = null;
@@ -404,6 +459,27 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    renderList();
    render();
    if (songs.length) highlight(0, false);
+   return true;
+  }
+  const restoreRow = mark => {
+   if (!mark) return -1;
+   let i = findRow(mark);
+   if (i < 0) i = songs.findIndex(el => el.dataset.file === mark.file);
+   return i;
+  };
+  function applyShuffle(raw, push) {
+   const seed = normalizeSeed(raw);
+   const playing = current >= 0 ? rowMark(songs[current]) : null;
+   const cursor = songs[selected] ? rowMark(songs[selected]) : null;
+   shuffleSeed = seed;
+   if (listReady) {
+    renderList();
+    if (playing) current = restoreRow(playing);
+    const cursorIndex = restoreRow(cursor);
+    if (songs.length) highlight(cursorIndex >= 0 ? cursorIndex : Math.max(0, current), false);
+    render();
+   }
+   updateLink(push);
   }
   function addToPlaylist(link) {
    const num = Number(link.dataset.catalog);
@@ -432,7 +508,7 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    clearTimeout(addedTimer);
    addedTimer = setTimeout(() => { if (current < 0) $('now-detail').textContent = 'Select a song to play'; else render(); }, 1600);
   }
-  function updateLink() {
+  function updateLink(push) {
     if (pendingSeek !== null) return;
     const params = new URLSearchParams();
     if (current >= 0) {
@@ -440,10 +516,11 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
      params.set('t', String(Math.floor(audio.currentTime || 0)));
     }
     if (playlists.length) params.set('playlists', serializePlaylists(playlists));
+    if (shuffleSeed) params.set('shuffle', shuffleSeed);
     const volume = Math.round(audio.volume * 10) / 10;
     if (volume !== 1) params.set('volume', String(volume));
     const hash = params.toString() ? '#'+params : '';
-    if (location.hash !== hash || location.search) history.replaceState(null, '', location.pathname + hash);
+    if (location.hash !== hash || location.search) history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + hash);
   }
   function applySeek() {
     if (pendingSeek === null || !Number.isFinite(audio.duration)) return;
@@ -461,8 +538,20 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
     const params = location.hash.length > 1 ? hash : new URLSearchParams(location.search);
     const volume = Number(params.get('volume'));
     if (params.has('volume') && Number.isFinite(volume)) audio.volume = Math.min(1, Math.max(0, Math.round(volume * 10) / 10));
+    const seed = normalizeSeed(params.get('shuffle'));
+    const shuffleChanged = seed !== shuffleSeed;
+    shuffleSeed = seed;
     const legacy = !params.has('playlists') && params.has('playlist');
-    applyPlaylists(params.get('playlists') ?? params.get('playlist') ?? '', legacy);
+    const rebuilt = applyPlaylists(params.get('playlists') ?? params.get('playlist') ?? '', legacy);
+    if (!rebuilt && shuffleChanged && listReady) {
+     const playing = current >= 0 ? rowMark(songs[current]) : null;
+     const cursor = songs[selected] ? rowMark(songs[selected]) : null;
+     renderList();
+     if (playing) current = restoreRow(playing);
+     const cursorIndex = restoreRow(cursor);
+     if (songs.length) highlight(cursorIndex >= 0 ? cursorIndex : Math.max(0, current), false);
+     render();
+    }
     const index = playIndex(params.get('song'));
     if (index < 0) return;
     const raw = params.get('t') || '0';
@@ -586,11 +675,13 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid cur
    const pos = g.indexOf(current);
    play(g[(pos <= 0 ? g.length : pos) - 1]);
   };
+  let shuffleTimer;
   $('shuffle').onclick = () => {
-   if (!songs.length) return;
-   const g = groupIndices(current >= 0 ? current : selected);
-   const choices = g.filter(i => i !== current);
-   play(choices[Math.floor(Math.random() * choices.length)] ?? g[0] ?? 0);
+   if (!catalogSongs.length) return;
+   applyShuffle(randomShuffleWord(), true);
+   $('now-detail').textContent = `Shuffle ${shuffleSeed}`;
+   clearTimeout(shuffleTimer);
+   shuffleTimer = setTimeout(() => { if (current < 0) $('now-detail').textContent = 'Select a song to play'; else render(); }, 1600);
   };
   $('seek').addEventListener('input', e => { if(Number.isFinite(audio.duration)) seekTo(Number(e.target.value) / 1000 * audio.duration); });
   audio.addEventListener('timeupdate', () => {
