@@ -523,5 +523,17 @@ const catalog = [
     "year": 2022,
     "duration": "227",
     "url": "https://www.youtube.com/watch?v=O2CIAKVTOrc"
+  },
+  {
+    "id": "white-lotus-theme",
+    "tags": "british classical live",
+    "title": "Renaissance (The White Lotus Theme, Live at the Barbican)",
+    "link": "https://cbso.co.uk/",
+    "file": "cityOfBirminghamSymphonyOrchestra.whiteLotusThemeLiveAtTheBarbican.2023.mp3",
+    "artist": "City of Birmingham Symphony Orchestra",
+    "year": 2023,
+    "duration": "113",
+    "url": "https://www.youtube.com/watch?v=RowuA0zKsLs",
+    "recorded": "Classical Pride, Barbican Centre, London 2023, with soprano Ella Taylor, conducted by Oliver Zeffman"
   }
 ]
