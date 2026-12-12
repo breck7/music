@@ -535,5 +535,17 @@ const catalog = [
     "duration": "113",
     "url": "https://www.youtube.com/watch?v=RowuA0zKsLs",
     "recorded": "Classical Pride, Barbican Centre, London 2023, with soprano Ella Taylor, conducted by Oliver Zeffman"
+  },
+  {
+    "id": "american-pie",
+    "tags": "american folk rock live",
+    "title": "American Pie (Live in Austin)",
+    "link": "https://www.donmclean.com/",
+    "file": "donMcLean.americanPieLiveInAustin.1999.mp3",
+    "artist": "Don McLean",
+    "year": 1999,
+    "duration": "540",
+    "url": "https://www.youtube.com/watch?v=v5gOTK23Lzw",
+    "recorded": "Live at the Paramount Theatre, Austin, Texas 1999"
   }
 ]
