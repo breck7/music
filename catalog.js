@@ -547,5 +547,16 @@ const catalog = [
     "duration": "540",
     "url": "https://www.youtube.com/watch?v=v5gOTK23Lzw",
     "recorded": "Live at the Paramount Theatre, Austin, Texas 1999"
+  },
+  {
+    "id": "revolution-will-not-be-televised",
+    "tags": "american soul jazz spoken word",
+    "title": "Revolution Will Not Be Televised",
+    "link": "https://gilscottherononline.com/",
+    "file": "gilScottHeron.revolutionWillNotBeTelevised.1971.mp3",
+    "artist": "Gil Scott-Heron",
+    "year": 1971,
+    "duration": "185",
+    "url": "https://www.youtube.com/watch?v=vwSRqaZGsPw"
   }
 ]
